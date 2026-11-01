@@ -1,0 +1,15 @@
+1
+00:00:00,000 --> 00:00:04,500
+Today we look at how TCP controls congestion.
+
+2
+00:00:04,500 --> 00:00:09,000
+The sender keeps a congestion window called cwnd.
+
+3
+00:00:09,000 --> 00:00:14,250
+In slow start, cwnd doubles every round trip.
+
+4
+00:00:14,250 --> 00:00:19,000
+On a timeout, cwnd drops back to one segment.
