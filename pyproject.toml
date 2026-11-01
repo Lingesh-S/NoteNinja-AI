@@ -1,0 +1,63 @@
+[project]
+name = "noteninja"
+version = "0.1.0"
+description = "Reviews your own lecture notes against the lecture, locally, with open models."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Lingesh S" }]
+requires-python = ">=3.14"
+dependencies = [
+  "httpx>=0.28.1",
+  "ollama>=0.6.3",
+  "pydantic>=2.14.2",
+  "pydantic-settings>=2.16.2",
+  "rapidfuzz>=3.14.6",
+  "rich>=15.0.0",
+  "typer>=0.27.3",
+  "webvtt-py>=0.6.0",
+]
+
+[project.scripts]
+noteninja = "noteninja.cli:app"
+
+[dependency-groups]
+dev = [
+  "hypothesis>=6.170.14",
+  "mypy>=2.4.1",
+  "pre-commit>=4.7.0",
+  "pytest>=9.2.0",
+  "pytest-cov>=7.1.0",
+  "ruff>=0.17.3",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "N", "PT"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not ollama' --cov --cov-report=term-missing"
+markers = ["ollama: needs a running Ollama server with the configured model"]
+
+[tool.coverage.run]
+source = ["noteninja"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
