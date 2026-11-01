@@ -62,6 +62,13 @@ def test_quote_from_notes_not_found() -> None:
     assert locate_quote(quote, window, transcript, 90) is None
 
 
+def test_quote_longer_than_window_rejected() -> None:
+    transcript = transcript_of(durations=[3.0], texts=["cwnd drops to one"])
+    window = make_windows(transcript, 240, 30)[0]
+    quote = "cwnd drops to one segment and then slow start begins again"
+    assert locate_quote(quote, window, transcript, 90) is None
+
+
 def test_short_quote_rejected() -> None:
     window, transcript = lecture()
     assert locate_quote("cwnd drops back", window, transcript, 90) is None
