@@ -37,8 +37,10 @@ NoteNinja-AI/
 │   ├── cli.py               # Typer app: review, doctor, cache
 │   ├── config.py            # Settings (pydantic-settings)
 │   ├── domain.py            # core data types (Pydantic models)
+│   ├── errors.py            # error types the CLI turns into messages and exit codes
+│   ├── files.py             # reads input files as UTF-8, with clear errors
 │   ├── text.py              # normalisation with offset mapping
-│   ├── sources/             # lecture readers: captions.py, transcript.py
+│   ├── sources/             # lecture readers: captions.py, transcript.py, cleanup.py
 │   ├── notes/               # note readers: markdown.py (handles .md and .txt)
 │   ├── pipeline/            # windowing.py, extract.py, compare.py, verify.py, rank.py, review.py
 │   ├── llm/                 # client.py (interface), ollama_client.py, fake.py, schemas.py
@@ -69,13 +71,25 @@ All core types are immutable Pydantic models in `domain.py`. Times are seconds a
 |---|---|---|
 | `Segment` | `index`, `start`, `end`, `text` | One caption cue or transcript line |
 | `Transcript` | `source`, `segments`, `sha256` | Validated: ordered, non-overlapping, non-empty |
-| `Window` | `id`, `start`, `end`, `segment_range`, `text` | A slice of the transcript sent to the model |
+| `Window` | `id`, `start`, `end`, `first_segment`, `last_segment`, `text`, `segment_offsets` | A slice of the transcript sent to the model. `segment_offsets` maps each position in `text` back to its segment |
 | `NoteLine` | `number`, `text`, `heading_path` | `heading_path` is the chain of Markdown headings above the line |
 | `Notes` | `source`, `lines`, `sha256` | Blank lines are kept so line numbers match the file |
 | `TeachingPoint` | `id`, `window_id`, `summary`, `quote`, `key_terms`, `importance`, `start`, `end`, `quote_score` | `start` and `end` are filled in by the verifier, never by the model |
 | `Verdict` | `point_id`, `label`, `note_lines`, `notes_quote`, `explanation`, `suggested_fix`, `fix_anchor_line` | `label` is `covered`, `partial`, `missed` or `conflict` |
-| `Finding` | `point`, `verdict`, `placement`, `checks` | `placement` is `main`, `worth_a_check` or `dropped`; `checks` records each check's result |
-| `Review` | `meta`, `findings`, `stats` | `meta` holds versions, model name and digest, settings, input hashes and timings |
+| `Finding` | `point`, `verdict`, `placement`, `score`, `checks` | `score` is severity × importance; `checks` records each check's result. `verdict` is empty when the model gave none |
+| `ReviewStats` | `points_extracted`, `points_kept`, `duplicates_removed`, `dropped`, `labels`, `unjudged`, `failed_windows`, `failed_batches`, `failed_ranges`, `prompt_tokens`, `output_tokens` | Counts for the report header, plus the parts of the lecture that failed |
+| `Review` | `schema_version`, `meta`, `notes`, `findings`, `stats` | `meta` holds versions, model name and digest, settings, input hashes and timings; `notes` lets a report quote the cited lines |
+
+Every finding has one of six placements:
+
+| Placement | Meaning |
+|---|---|
+| `main` | The top `max_findings` non-covered findings with a score of at least 2 |
+| `worth_a_check` | A `missed` verdict whose key terms do appear in the notes, so a person should look |
+| `lower_priority` | Any other checked finding that isn't covered |
+| `covered` | The notes cover the point, with cited lines that passed the checks |
+| `unchecked` | The model gave no verdict for the point |
+| `dropped` | The verdict failed a check, such as missing evidence; it is counted but not shown |
 
 The model never sees or returns most of these types. It returns smaller **output schemas** defined in `llm/schemas.py`:
 - `ExtractionResult`: a list of points, each with `summary`, `quote`, `key_terms` and `importance`.

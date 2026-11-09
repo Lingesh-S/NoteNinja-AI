@@ -1,8 +1,10 @@
 # NoteNinja
 
+[![ci](https://github.com/Lingesh-S/NoteNinja-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/Lingesh-S/NoteNinja-AI/actions/workflows/ci.yml)
+
 **Your notes, reviewed.** NoteNinja compares the notes you took with the lecture you took them from. It shows what you missed and what you wrote down differently, and links every finding to the moment in the recording. Later phases add a drill on just those gaps. Everything runs on your own computer with free, open-source models.
 
-> **Status: early development.** The concept and design are done, and Phase 1, the first working version, is next. See the [roadmap](docs/ROADMAP.md).
+> **Status: Phase 1 in progress.** The command-line review works on lecture captions and Markdown or text notes. The open-model benchmark is next. See the [roadmap](docs/ROADMAP.md).
 
 ## Why
 
@@ -12,19 +14,25 @@ Most AI study tools solve this by writing the notes for you. A CSCW 2025 study (
 
 ## What a review looks like
 
-This is example output from the design, for a made-up lecture on TCP congestion control:
+This is the start of a real review, made with the default model for the [TCP congestion control example](examples/tcp-congestion/). The notes have a planted conflict and a planted omission, and NoteNinja found both:
 
-```text
-CONFLICT · high importance · 23:41-23:58
-  Lecture:    "on a timeout, cwnd drops back to one segment and we go into slow start again"
-  Your notes: line 42: "timeout -> cwnd halves"
-  Suggested:  line 42: "timeout -> cwnd = 1 MSS, back to slow start (halving is for 3 dup ACKs)"
+```markdown
+### CONFLICT · high importance · 7:56-8:06
 
-MISSED · high importance · 31:05-31:40
-  Lecture:    "the receiver window caps all of this, the sender can never exceed rwnd"
-  Your notes: nothing in "Flow control" (lines 50-58)
-  Suggested:  after line 55: "sender rate <= min(cwnd, rwnd)"
+- Lecture: "On a timeout, ssthresh is set to half of the current window, cwnd drops back to one segment, and we go into slow start again."
+- Your notes: line 29: "timeout -> cwnd halves"; line 30: "timer doubles after every timeout (exponential backoff)"
+- Suggested: line 29: "On a timeout: cwnd drops to 1 segment (not halved)."
+- Why: The notes state that on a timeout, the window is cut in half, which contradicts the lecture stating it resets to one segment.
+
+### MISSED · high importance · 1:11-1:31
+
+- Lecture: "The receiver advertises rwnd in every acknowledgement it sends back. It is saying, here is how much free buffer space I have left. The receiver window caps all of this, so the sender can never have more unacknowledged data in flight than the smaller of the two windows allows."
+- Your notes: nothing found
+- Suggested: "Add: Receiver advertises rwnd in every ACK; sender uses min(cwnd, rwnd)."
+- Why: The notes do not mention that the receiver advertises rwnd in ACKs to cap unacknowledged data.
 ```
+
+It isn't perfect: the model also judged two planted gaps as covered. The [example's README](examples/tcp-congestion/README.md) goes through what it caught and what it missed, and the [evaluation harness](#evaluation) measures this across more lectures.
 
 ## How it works
 
@@ -34,22 +42,86 @@ MISSED · high importance · 31:05-31:40
 4. Plain code then checks the evidence:
    - every quote must appear in the transcript;
    - timestamps come from where the quote was found, never from the model;
-   - cited note lines must exist.
-5. You get a short, ranked review. Later phases add a drill on just your gaps.
+   - cited note lines must exist, and a verdict without evidence is dropped.
+5. You get a short, ranked review in Markdown, plus the full result as JSON.
 
 NoteNinja isn't a chatbot and doesn't use retrieval. It checks every part of the lecture, and you can trace every finding back to its source. The details are in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Local, free and private
 
-- **Open-weight models through [Ollama](https://ollama.com).** The default is `qwen3.5:4b`, a 3.3 to 4 GB download.
-- **Nothing leaves your machine.** There are no paid APIs, no accounts, no API keys and no telemetry.
+- **Open-weight models through [Ollama](https://ollama.com).** The default is `qwen3.5:4b`, a 3.3 GB download.
+- **Nothing leaves your machine.** There are no paid APIs, no accounts, no API keys and no telemetry. If you point NoteNinja at an Ollama server on another machine, it warns you that your notes will be sent there.
 - **Target hardware:** a laptop with a 6 GB NVIDIA GPU (RTX 4050 class) and 16 GB of RAM. It also runs on the CPU, just more slowly.
+
+## Getting started
+
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which also installs the right Python version, and [Ollama](https://ollama.com/download), running on the same machine.
+
+```bash
+git clone https://github.com/Lingesh-S/NoteNinja-AI.git
+cd NoteNinja-AI
+uv sync
+ollama pull qwen3.5:4b
+uv run noteninja doctor
+```
+
+`doctor` checks that Ollama is running and that the model is pulled. If something is missing, it says what to run.
+
+### Review your notes
+
+```bash
+uv run noteninja review examples/tcp-congestion/lecture.vtt examples/tcp-congestion/notes.md
+```
+
+This writes `notes.review.md` and `notes.review.json` to the current folder. On the RTX 4050 laptop, a 10-minute lecture takes a few minutes the first time. Model results are cached, so running the same review again is almost instant.
+
+| Input | Formats |
+|---|---|
+| Lecture | WebVTT captions (`.vtt`), SubRip captions (`.srt`), or a transcript (`.txt`) with a `[mm:ss]` or `[hh:mm:ss]` time at the start of each line |
+| Notes | Markdown (`.md`, `.markdown`) or plain text (`.txt`), including Markdown exported from Notion or Google Docs |
+
+| Option | What it does |
+|---|---|
+| `--out PATH` | Where to write the Markdown review |
+| `--json PATH` | Where to write the JSON review |
+| `--model TAG` | Use another Ollama model for this run |
+| `--max-findings N` | How many findings the main list shows (default 15) |
+| `--no-cache` | Don't read or write cached model results |
+
+`uv run noteninja cache clear` deletes the cached results. The exit code is 0 when the review is written, 1 for a problem with the input files, and 2 when the model can't be used.
+
+### Settings
+
+Every setting can be changed with an environment variable or a `.env` file. Copy [.env.example](.env.example) to `.env` and uncomment what you need; it lists every setting with its default. For example, `NOTENINJA_MODEL` picks the model and `NOTENINJA_CACHE_DIR` moves the cache.
+
+## Development
+
+```bash
+uv run pytest
+uv run ruff check
+uv run ruff format --check
+uv run mypy
+uv run pre-commit install
+```
+
+`pytest` runs the unit, property, pipeline and CLI tests with a fake model, so it needs no Ollama, and fails below 85% coverage. One integration test runs the whole pipeline against the real model: `uv run pytest -m ollama --no-cov`. CI runs the checks on Ubuntu and Windows with Python 3.14, and on Ubuntu with Python 3.15.
+
+### Evaluation
+
+`evals/datasets/v0/` holds three synthetic lectures. Each comes with complete notes, notes with four points removed and notes with three facts changed, and labels for every change. The harness reviews every case and scores the findings against the labels:
+
+```bash
+uv run python -m evals run --model qwen3.5:4b
+uv run python -m evals report
+```
+
+`run` reviews every case with seeds 1, 2 and 3 (pick others with `--seed`, repeated) and saves the raw scores to `evals/results/`. `report` rebuilds the summary table in `evals/RESULTS.md`.
 
 ## Roadmap
 
 | Phase | What you get | Status |
 |---|---|---|
-| 1 | Review captions (`.vtt`, `.srt`) against Markdown or text notes from the command line; evaluation harness; open-model benchmark | Next |
+| 1 | Review captions (`.vtt`, `.srt`) against Markdown or text notes from the command line; evaluation harness; open-model benchmark | In progress |
 | 2 | Audio and video with local transcription; Word and PDF notes, covering Word, Google Docs and OneNote exports | Planned |
 | 3 | Local review UI: jump to each moment, accept suggested fixes | Planned |
 | 4 | Handwritten notes and slides | Planned |
@@ -60,14 +132,7 @@ Each phase ships with tests, linting, CI and a demo. [ROADMAP.md](docs/ROADMAP.m
 
 ## Tech stack
 
-Python 3.14, uv, Ollama, Pydantic, Typer, RapidFuzz, pytest, Ruff, mypy (strict) and GitHub Actions. Later phases add faster-whisper, FastAPI with htmx, and FSRS. Versions and the reasons for each choice are in [CONCEPT.md](docs/CONCEPT.md#9-tech-stack).
-
-## Getting started
-
-Setup instructions will arrive with Phase 1. You'll need:
-
-- [uv](https://docs.astral.sh/uv/), which also installs the right Python version;
-- [Ollama](https://ollama.com), with the default model pulled: `ollama pull qwen3.5:4b`.
+Python 3.14, uv, Ollama, Pydantic, Typer, RapidFuzz, pytest, Hypothesis, Ruff, mypy (strict) and GitHub Actions. Later phases add faster-whisper, FastAPI with htmx, and FSRS. Versions and the reasons for each choice are in [CONCEPT.md](docs/CONCEPT.md#9-tech-stack).
 
 ## Documentation
 
