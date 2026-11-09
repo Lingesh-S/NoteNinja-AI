@@ -10,7 +10,7 @@ from noteninja.domain import ModelInfo, Review
 from noteninja.errors import InputError, ModelOutputError, ModelUnavailableError
 from noteninja.llm.client import GenerationRequest
 from noteninja.llm.fake import FakeLLMClient
-from noteninja.llm.schemas import ExtractionResult
+from noteninja.llm.schemas import ComparisonResult, ExtractionResult, ModelVerdict
 from noteninja.pipeline.review import run_review
 
 LECTURE = REVIEW_FIXTURES / "lecture.vtt"
@@ -126,3 +126,33 @@ def test_progress_reports_both_stages(settings: Settings) -> None:
         on_progress=lambda stage, done, total: stages.append(stage),
     )
     assert stages == ["extract", "compare"]
+
+
+def test_verdict_stage_drops_counted_by_reason(settings: Settings) -> None:
+    def bad_evidence(request: GenerationRequest, schema: type[BaseModel]) -> BaseModel:
+        if schema is ExtractionResult:
+            return planted_responder(request, schema)
+        base = {"explanation": "because", "suggested_fix": None, "fix_anchor_line": None}
+        return ComparisonResult(
+            verdicts=[
+                ModelVerdict(  # cites nothing for a covered point
+                    point_id="w0-p0", label="covered", note_lines=[], notes_quote=None, **base
+                ),
+                ModelVerdict(  # quotes text that isn't on line 7
+                    point_id="w0-p1",
+                    label="conflict",
+                    note_lines=[7],
+                    notes_quote="the window is reset to its starting size",
+                    **base,
+                ),
+            ]
+        )
+
+    result = review(settings, FakeLLMClient(bad_evidence))
+    assert result.stats.dropped == {
+        "quote_not_found": 1,
+        "no_evidence": 1,
+        "notes_quote_mismatch": 1,
+    }
+    assert result.stats.labels == {}
+    assert [f.placement for f in result.findings].count("dropped") == 2
