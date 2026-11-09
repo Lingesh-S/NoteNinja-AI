@@ -1,0 +1,340 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.000
+Alright, let's begin. Today we look at one of the oldest questions in operating systems.
+
+00:00:06.000 --> 00:00:11.200
+When several processes are ready to run, which one gets the CPU next?
+
+00:00:11.200 --> 00:00:16.000
+That decision is made by the CPU scheduler, and the policy it
+
+00:00:16.000 --> 00:00:23.200
+uses has a huge effect on how fast a system feels. First, a quick reminder of process states.
+
+00:00:23.200 --> 00:00:27.600
+A process that is running is using the CPU right now.
+
+00:00:27.600 --> 00:00:32.800
+A process that is ready could run but is waiting for its turn.
+
+00:00:32.800 --> 00:00:39.200
+A process that is waiting, sometimes called blocked, is waiting for something else, like a disk
+
+00:00:39.200 --> 00:00:45.200
+read or a key press, and can't use the CPU even if it gets it.
+
+00:00:45.200 --> 00:00:49.200
+The scheduler only ever chooses among the ready processes.
+
+00:00:49.200 --> 00:00:53.200
+It also helps to think about two kinds of process.
+
+00:00:53.200 --> 00:00:59.200
+A CPU bound process, like a video encoder, computes for long stretches and rarely waits.
+
+00:00:59.200 --> 00:01:04.400
+An I/O bound process, like a text editor, runs for a tiny burst,
+
+00:01:04.400 --> 00:01:09.600
+then waits for the disk or the user, then runs another tiny burst.
+
+00:01:09.600 --> 00:01:16.400
+Most processes are I/O bound most of the time, which is why CPU bursts are usually short.
+
+00:01:16.400 --> 00:01:22.400
+A good scheduler favours I/O bound processes, because giving them the CPU quickly keeps the
+
+00:01:22.400 --> 00:01:28.000
+disks and the user busy, while the CPU bound work fills in the gaps.
+
+00:01:28.000 --> 00:01:32.000
+How do we judge a scheduling policy?
+
+00:01:32.000 --> 00:01:36.800
+There are several metrics, and you need to know their exact definitions.
+
+00:01:36.800 --> 00:01:40.800
+Turnaround time is the time from when a process arrives
+
+00:01:40.800 --> 00:01:44.800
+to when it completes, so completion time minus arrival time.
+
+00:01:44.800 --> 00:01:50.400
+Waiting time is the total time a process spends sitting in the ready queue.
+
+00:01:50.400 --> 00:01:54.800
+Response time is the time from arrival until the process runs
+
+00:01:54.800 --> 00:01:59.200
+for the first time, which is what matters for interactive programs.
+
+00:01:59.200 --> 00:02:04.400
+We also care about throughput, the number of processes completed per unit of
+
+00:02:04.400 --> 00:02:10.400
+time, and CPU utilisation, the fraction of time the CPU is busy. These goals conflict.
+
+00:02:10.400 --> 00:02:16.400
+A policy that gives great response time usually switches more often and loses some throughput,
+
+00:02:16.400 --> 00:02:22.400
+so there is no single best scheduler, only the best one for a given workload.
+
+00:02:22.400 --> 00:02:26.400
+When does the scheduler actually run?
+
+00:02:26.400 --> 00:02:32.400
+It makes a decision when a process switches from running to waiting, when a process
+
+00:02:32.400 --> 00:02:38.000
+terminates, when a timer interrupt fires, and when a waiting process becomes ready again.
+
+00:02:38.000 --> 00:02:43.600
+If it only decides in the first two cases, the scheduling is non preemptive.
+
+00:02:43.600 --> 00:02:48.800
+If it also decides on timer interrupts and new arrivals, it is preemptive.
+
+00:02:48.800 --> 00:02:52.800
+The simplest policy is first come first served.
+
+00:02:52.800 --> 00:02:59.200
+Processes run in the order they arrive, and each one runs until it finishes or blocks.
+
+00:02:59.200 --> 00:03:03.200
+First come first served is non preemptive, which means the
+
+00:03:03.200 --> 00:03:07.200
+scheduler never takes the CPU away from a running process.
+
+00:03:07.200 --> 00:03:13.200
+It is simple, and fair in a sense, but it suffers from the convoy effect.
+
+00:03:13.200 --> 00:03:17.200
+If a long job arrives first, every short job behind
+
+00:03:17.200 --> 00:03:21.200
+it has to wait for the whole long job.
+
+00:03:21.200 --> 00:03:26.000
+Let's make that concrete with an example that comes up every year.
+
+00:03:26.000 --> 00:03:30.000
+Three processes arrive at time zero with CPU bursts of
+
+00:03:30.000 --> 00:03:34.000
+twenty four, three and three milliseconds, in that order.
+
+00:03:34.000 --> 00:03:38.400
+Under first come first served, the first process waits zero, the
+
+00:03:38.400 --> 00:03:45.200
+second waits twenty four and the third waits twenty seven. The average waiting time is seventeen milliseconds.
+
+00:03:45.200 --> 00:03:49.200
+Now run the two short jobs first.
+
+00:03:49.200 --> 00:03:55.200
+The waiting times become zero, three and six, and the average is just three milliseconds.
+
+00:03:55.200 --> 00:04:00.000
+Same jobs, very different result. That idea is called shortest job first.
+
+00:04:00.000 --> 00:04:04.800
+The scheduler always picks the process with the shortest next CPU burst.
+
+00:04:04.800 --> 00:04:10.400
+Shortest job first is provably optimal, in the sense that it gives the minimum
+
+00:04:10.400 --> 00:04:15.600
+average waiting time for a given set of jobs that are all available.
+
+00:04:15.600 --> 00:04:22.000
+The catch is that the scheduler can't know the length of the next burst in advance.
+
+00:04:22.000 --> 00:04:28.400
+So it predicts it, usually with an exponential average of the previous bursts, where the new
+
+00:04:28.400 --> 00:04:34.800
+estimate is alpha times the last actual burst plus one minus alpha times the old estimate.
+
+00:04:34.800 --> 00:04:40.000
+The preemptive version of shortest job first is called shortest remaining time first.
+
+00:04:40.000 --> 00:04:45.600
+If a new process arrives with a burst shorter than what the running process
+
+00:04:45.600 --> 00:04:51.200
+has left, the scheduler preempts the running process and switches to the new one.
+
+00:04:51.200 --> 00:04:55.200
+Both of these have a serious problem, which is starvation.
+
+00:04:55.200 --> 00:05:01.200
+If short jobs keep arriving, a long job might never get to run at all.
+
+00:05:01.200 --> 00:05:07.200
+The standard fix is aging. The longer a process waits, the more its priority is
+
+00:05:07.200 --> 00:05:12.800
+raised, so eventually even the longest job gets its turn. Priority scheduling generalises this.
+
+00:05:12.800 --> 00:05:18.800
+Every process gets a priority number, and the scheduler runs the highest priority ready process.
+
+00:05:18.800 --> 00:05:24.800
+In this course we use the convention that a lower number means a higher priority.
+
+00:05:24.800 --> 00:05:30.000
+Priority scheduling has the same starvation problem, and it has the same fix.
+
+00:05:30.000 --> 00:05:35.600
+Now the policy that time sharing systems are built on, which is round robin.
+
+00:05:35.600 --> 00:05:40.000
+Each process gets a small unit of CPU time called a
+
+00:05:40.000 --> 00:05:44.000
+time quantum, typically somewhere between ten and one hundred milliseconds.
+
+00:05:44.000 --> 00:05:49.200
+When the quantum runs out, the process is preempted and moved to the
+
+00:05:49.200 --> 00:05:54.000
+back of the ready queue, and the next process gets a turn.
+
+00:05:54.000 --> 00:06:00.400
+Round robin gives good response time, because nobody waits more than a few quanta before running.
+
+00:06:00.400 --> 00:06:04.400
+Let's run the same three jobs, twenty four, three and
+
+00:06:04.400 --> 00:06:08.400
+three, under round robin with a quantum of four milliseconds.
+
+00:06:08.400 --> 00:06:12.800
+The first process runs from zero to four and is preempted.
+
+00:06:12.800 --> 00:06:18.400
+The second runs from four to seven and finishes, because it only needed three.
+
+00:06:18.400 --> 00:06:22.400
+The third runs from seven to ten and finishes too.
+
+00:06:22.400 --> 00:06:28.000
+Then the first process gets the CPU back and runs to completion at thirty.
+
+00:06:28.000 --> 00:06:35.200
+The waiting times are six, four and seven, so the average is about five point six seven milliseconds.
+
+00:06:35.200 --> 00:06:41.600
+That is worse than shortest job first, which got three, but much better than first come
+
+00:06:41.600 --> 00:06:47.600
+first served, which got seventeen, and nobody had to know the burst lengths in advance.
+
+00:06:47.600 --> 00:06:51.600
+The choice of quantum matters a lot.
+
+00:06:51.600 --> 00:06:57.200
+If the quantum is very large, round robin turns into first come first served.
+
+00:06:57.200 --> 00:07:01.600
+If the quantum is too small, the system spends most of
+
+00:07:01.600 --> 00:07:05.600
+its time switching between processes, and context switch overhead dominates.
+
+00:07:05.600 --> 00:07:10.800
+A context switch means saving the registers of one process and loading those
+
+00:07:10.800 --> 00:07:16.000
+of another, and it also costs indirectly through cold caches and TLB misses.
+
+00:07:16.000 --> 00:07:20.400
+A common rule of thumb is to pick the quantum so
+
+00:07:20.400 --> 00:07:24.800
+that about eighty percent of CPU bursts are shorter than it.
+
+00:07:24.800 --> 00:07:28.800
+The part of the operating system that actually hands the
+
+00:07:28.800 --> 00:07:32.800
+CPU to the chosen process is called the dispatcher.
+
+00:07:32.800 --> 00:07:39.600
+It switches the context, switches to user mode and jumps to the right place in the program.
+
+00:07:39.600 --> 00:07:45.200
+The time this takes is called the dispatch latency, and we want it to
+
+00:07:45.200 --> 00:07:50.400
+be as small as possible, because no useful work gets done during it.
+
+00:07:50.400 --> 00:07:54.800
+Finally, real systems combine these ideas in a multilevel feedback queue.
+
+00:07:54.800 --> 00:08:00.800
+There are several ready queues with different priorities, and the higher queues have shorter quanta.
+
+00:08:00.800 --> 00:08:07.600
+New processes start in the top queue. If a process uses up its whole quantum, that suggests
+
+00:08:07.600 --> 00:08:11.600
+it is CPU bound, so it moves down a level.
+
+00:08:11.600 --> 00:08:16.000
+If it gives up the CPU before its quantum ends, for
+
+00:08:16.000 --> 00:08:20.000
+example to wait for input, it stays where it is.
+
+00:08:20.000 --> 00:08:24.400
+That way interactive processes stay at the top and get fast
+
+00:08:24.400 --> 00:08:28.800
+response, while long CPU bound jobs sink to the lower queues.
+
+00:08:28.800 --> 00:08:32.800
+To stop the jobs at the bottom from starving, the
+
+00:08:32.800 --> 00:08:36.800
+scheduler periodically boosts every process back to the top queue.
+
+00:08:36.800 --> 00:08:41.200
+Linux, for example, uses a scheduler called the completely fair scheduler.
+
+00:08:41.200 --> 00:08:46.000
+It tracks how much CPU time each process has received and always
+
+00:08:46.000 --> 00:08:50.800
+runs the one that has had the least, weighted by its priority.
+
+00:08:50.800 --> 00:08:57.600
+It's a different mechanism, but it aims at the same goals of good response and no starvation.
+
+00:08:57.600 --> 00:09:02.400
+Let's wrap up. Know the definitions of turnaround, waiting and response time.
+
+00:09:02.400 --> 00:09:07.600
+First come first served is simple, but it suffers from the convoy effect.
+
+00:09:07.600 --> 00:09:11.600
+Shortest job first minimises the average waiting time, but it
+
+00:09:11.600 --> 00:09:15.600
+needs burst predictions and it can starve long jobs.
+
+00:09:15.600 --> 00:09:19.600
+Round robin trades a little throughput for good response, and
+
+00:09:19.600 --> 00:09:23.600
+its quantum must not be too large or too small.
+
+00:09:23.600 --> 00:09:30.400
+And the multilevel feedback queue learns which jobs are interactive by watching how they use their quantum.
+
+00:09:30.400 --> 00:09:34.400
+Next time we will look at scheduling on multiple cores.
