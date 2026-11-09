@@ -47,10 +47,11 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "N", "PT"]
 python_version = "3.14"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["src", "tests"]
+files = ["src", "tests", "evals"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-m 'not ollama' --cov --cov-report=term-missing"
 markers = ["ollama: needs a running Ollama server with the configured model"]
 

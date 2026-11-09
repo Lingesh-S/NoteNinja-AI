@@ -148,6 +148,8 @@ class ReviewStats(_Frozen):
     failed_windows: tuple[int, ...]
     failed_batches: tuple[int, ...]
     failed_ranges: tuple[tuple[float, float], ...] = ()
+    prompt_tokens: int = 0
+    output_tokens: int = 0
 
 
 class ReviewMeta(_Frozen):

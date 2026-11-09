@@ -101,6 +101,8 @@ def run_review(
         failed_windows=extraction.failed_windows,
         failed_batches=comparison.failed_batches,
         failed_ranges=tuple((w.start, w.end) for w in windows if w.id in failed),
+        prompt_tokens=extraction.prompt_tokens + comparison.prompt_tokens,
+        output_tokens=extraction.output_tokens + comparison.output_tokens,
     )
     meta = ReviewMeta(
         noteninja_version=__version__,
