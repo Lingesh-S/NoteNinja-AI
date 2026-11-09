@@ -47,3 +47,8 @@ def test_json_round_trip(planted_review: Review) -> None:
     restored = load_review(render_json(planted_review))
     assert restored == planted_review
     assert restored.schema_version == 1
+
+
+def test_json_ends_with_one_newline(planted_review: Review) -> None:
+    text = render_json(planted_review)
+    assert text.endswith("}\n")

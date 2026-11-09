@@ -4,8 +4,8 @@ from noteninja.domain import Review
 
 
 def render_json(review: Review) -> str:
-    """The review as indented JSON. It carries `schema_version` so readers can check it."""
-    return review.model_dump_json(indent=2)
+    """The review as indented JSON, ending in a newline. It carries `schema_version`."""
+    return review.model_dump_json(indent=2) + "\n"
 
 
 def load_review(text: str) -> Review:
