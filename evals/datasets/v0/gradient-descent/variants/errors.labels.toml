@@ -1,0 +1,17 @@
+[[labels]]
+kind = "conflict"
+start = "03:55.600"
+end = "04:02.400"
+quote = "Each step uses a single training example."
+
+[[labels]]
+kind = "conflict"
+start = "06:40.800"
+end = "06:45.200"
+quote = "The momentum coefficient, beta, is usually set to zero point nine."
+
+[[labels]]
+kind = "conflict"
+start = "07:50.400"
+end = "08:04.000"
+quote = "The usual defaults are a learning rate of zero point zero zero one, beta one of zero point nine and beta two of zero point nine nine nine, and they work well surprisingly often."

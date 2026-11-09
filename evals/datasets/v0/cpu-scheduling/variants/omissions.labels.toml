@@ -1,0 +1,23 @@
+[[labels]]
+kind = "missed"
+start = "04:36.400"
+end = "04:47.200"
+quote = "Shortest job first is provably optimal, in the sense that it gives the minimum average waiting time for a given set of jobs that are all available."
+
+[[labels]]
+kind = "missed"
+start = "05:32.800"
+end = "05:44.400"
+quote = "The standard fix is aging. The longer a process waits, the more its priority is raised, so eventually even the longest job gets its turn."
+
+[[labels]]
+kind = "missed"
+start = "07:43.600"
+end = "07:52.000"
+quote = "If the quantum is too small, the system spends most of its time switching between processes, and context switch overhead dominates."
+
+[[labels]]
+kind = "missed"
+start = "09:15.200"
+end = "09:23.200"
+quote = "To stop the jobs at the bottom from starving, the scheduler periodically boosts every process back to the top queue."

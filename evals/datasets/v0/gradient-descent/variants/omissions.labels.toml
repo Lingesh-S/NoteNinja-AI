@@ -1,0 +1,23 @@
+[[labels]]
+kind = "missed"
+start = "05:11.200"
+end = "05:23.600"
+quote = "If the loss function is convex, like it is for linear regression with squared error, the picture is simple: there is one bowl, and any local minimum is the global minimum."
+
+[[labels]]
+kind = "missed"
+start = "06:06.400"
+end = "06:23.200"
+quote = "If every weight started at the same value, every unit in a layer would receive the same gradient and the units would stay identical forever. That is called the symmetry problem, and random initialisation breaks the symmetry."
+
+[[labels]]
+kind = "missed"
+start = "08:33.600"
+end = "08:40.800"
+quote = "Standardising every feature to zero mean and unit variance makes the surface much rounder and training much faster."
+
+[[labels]]
+kind = "missed"
+start = "08:46.400"
+end = "08:57.600"
+quote = "When the validation loss stops improving for several epochs while the training loss keeps falling, the model has started to overfit, and that is the time to stop."

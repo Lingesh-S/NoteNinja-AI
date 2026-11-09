@@ -1,0 +1,17 @@
+[[labels]]
+kind = "conflict"
+start = "02:17.200"
+end = "02:24.000"
+quote = "A B-tree with a fanout of one hundred can hold a million keys in just three levels."
+
+[[labels]]
+kind = "conflict"
+start = "06:45.600"
+end = "06:52.400"
+quote = "The invariant to remember is that every node except the root is always at least half full."
+
+[[labels]]
+kind = "conflict"
+start = "07:10.800"
+end = "07:18.000"
+quote = "Because the rows can only be stored in one order, a table can have only one clustered index."

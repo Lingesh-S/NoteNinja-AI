@@ -1,0 +1,23 @@
+[[labels]]
+kind = "missed"
+start = "03:19.200"
+end = "03:28.000"
+quote = "The leaves are also linked together in a list, left to right. That link is what makes range queries cheap."
+
+[[labels]]
+kind = "missed"
+start = "05:03.200"
+end = "05:14.400"
+quote = "This is the only way the tree ever gets taller, so a B-tree grows at the root, not at the leaves."
+
+[[labels]]
+kind = "missed"
+start = "08:28.400"
+end = "08:42.800"
+quote = "But it cannot help a query that filters only on first name, because the first names are scattered across the whole index. This is called the leftmost prefix rule"
+
+[[labels]]
+kind = "missed"
+start = "09:07.600"
+end = "09:17.200"
+quote = "A hash index is great for exact equality lookups, but it keeps no order at all, so a hash index cannot answer range queries."
