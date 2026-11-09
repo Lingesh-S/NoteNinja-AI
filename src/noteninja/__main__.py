@@ -1,1 +1,5 @@
-"""Entry point for ``python -m noteninja``. The command-line app is added later in Phase 1."""
+"""Entry point for ``python -m noteninja``."""
+
+from noteninja.cli import app
+
+app(prog_name="noteninja")
