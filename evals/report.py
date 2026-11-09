@@ -48,7 +48,7 @@ def write_results_table(results_dir: Path, out_path: Path) -> None:
         for model, data in sorted(timings.items()):
             lines.append(
                 f"| {model} | {data['date']} | {data['lecture_minutes']} "
-                f"| {data['seconds'] / 60:.1f} | {data['minutes_per_lecture_hour'] * 60:.1f} |"
+                f"| {data['seconds'] / 60:.1f} | {data['minutes_per_lecture_hour']:.1f} |"
             )
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 

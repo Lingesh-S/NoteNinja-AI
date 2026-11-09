@@ -2,10 +2,11 @@ import json
 from datetime import date
 from pathlib import Path
 
+import pytest
 from pydantic import BaseModel
 
 from evals.report import write_results_table
-from evals.run import run_benchmark
+from evals.run import run_benchmark, run_timing
 from noteninja.config import Settings
 from noteninja.llm.client import GenerationRequest, LLMClient
 from noteninja.llm.fake import FakeLLMClient
@@ -81,3 +82,35 @@ def test_results_table(clean_env: None, tmp_path: Path) -> None:
     text = table.read_text(encoding="utf-8")
     assert "| fake |" in text
     assert "1.00" in text
+
+
+def test_run_timing_with_fake(clean_env: None, tmp_path: Path) -> None:
+    path = run_timing(
+        MINI,
+        "fake",
+        tmp_path / "results",
+        target_seconds=60,
+        client_factory=factory,
+        today=date(2026, 11, 9),
+    )
+    assert path.name == "2026-11-09-fake-timing.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["lecture_minutes"] >= 1.0
+    expected = data["seconds"] / data["lecture_minutes"]  # seconds per minute = minutes per hour
+    assert data["minutes_per_lecture_hour"] == pytest.approx(expected, abs=0.1)
+
+
+def test_timing_table_shows_minutes_per_lecture_hour(tmp_path: Path) -> None:
+    results = tmp_path / "results"
+    results.mkdir()
+    timing = {
+        "model": "m",
+        "date": "2026-11-09",
+        "lecture_minutes": 60.2,
+        "seconds": 1500.0,
+        "minutes_per_lecture_hour": 24.92,
+    }
+    (results / "2026-11-09-m-timing.json").write_text(json.dumps(timing), encoding="utf-8")
+    table = tmp_path / "RESULTS.md"
+    write_results_table(results, table)
+    assert "| m | 2026-11-09 | 60.2 | 25.0 | 24.9 |" in table.read_text(encoding="utf-8")
