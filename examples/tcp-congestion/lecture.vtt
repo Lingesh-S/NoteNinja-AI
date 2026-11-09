@@ -1,0 +1,349 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+Okay, let's get started.
+
+00:00:04.000 --> 00:00:10.000
+Today is about one question that sounds simple: how fast should a TCP sender send?
+
+00:00:10.000 --> 00:00:14.000
+If it sends too slowly, we waste the link.
+
+00:00:14.000 --> 00:00:18.800
+If it sends too fast, the routers in the middle run out
+
+00:00:18.800 --> 00:00:23.200
+of buffer space, they start dropping packets, and everyone's throughput collapses.
+
+00:00:23.200 --> 00:00:30.000
+That collapse really happened on the early internet in the eighties, and the fix was congestion control.
+
+00:00:30.000 --> 00:00:34.000
+So here is the key idea for today.
+
+00:00:34.000 --> 00:00:39.600
+The sender keeps a variable called the congestion window, which we write as cwnd.
+
+00:00:39.600 --> 00:00:45.200
+The congestion window is the amount of data the sender is willing to have
+
+00:00:45.200 --> 00:00:50.400
+in flight, sent but not yet acknowledged, out of respect for the network.
+
+00:00:50.400 --> 00:00:55.600
+Please write that definition down, because it will come back on the exam.
+
+00:00:55.600 --> 00:01:02.400
+Now, there are actually two limits on the sender, and people mix them up all the time.
+
+00:01:02.400 --> 00:01:06.800
+The first one is the congestion window, which protects the network.
+
+00:01:06.800 --> 00:01:11.600
+The second one is the receiver window, rwnd, which protects the receiver.
+
+00:01:11.600 --> 00:01:15.600
+The receiver advertises rwnd in every acknowledgement it sends back.
+
+00:01:15.600 --> 00:01:20.800
+It is saying, here is how much free buffer space I have left.
+
+00:01:20.800 --> 00:01:26.000
+The receiver window caps all of this, so the sender can never have
+
+00:01:26.000 --> 00:01:31.200
+more unacknowledged data in flight than the smaller of the two windows allows.
+
+00:01:31.200 --> 00:01:38.000
+The amount you can send is the minimum of cwnd and rwnd. Congestion control is about cwnd.
+
+00:01:38.000 --> 00:01:44.400
+Flow control is about rwnd. Different problems, different windows. Before we go on, two quick terms.
+
+00:01:44.400 --> 00:01:49.600
+A segment is one TCP packet's worth of data, and the maximum segment
+
+00:01:49.600 --> 00:01:54.800
+size, the MSS, is usually around fourteen hundred and sixty bytes on Ethernet.
+
+00:01:54.800 --> 00:02:00.000
+The round trip time, the RTT, is how long it takes for a
+
+00:02:00.000 --> 00:02:04.800
+segment to reach the receiver and for its acknowledgement to come back.
+
+00:02:04.800 --> 00:02:08.800
+We measure the growth of the window per round trip
+
+00:02:08.800 --> 00:02:12.800
+time, because that is how the sender experiences time.
+
+00:02:12.800 --> 00:02:19.600
+Every round trip, a whole window's worth of acknowledgements comes back. Right, phase one is slow start.
+
+00:02:19.600 --> 00:02:23.600
+When a connection begins, the sender has no idea how
+
+00:02:23.600 --> 00:02:27.600
+much capacity the path has, so it starts small.
+
+00:02:27.600 --> 00:02:31.600
+Classically cwnd starts at one segment, and modern stacks often
+
+00:02:31.600 --> 00:02:35.600
+start at ten segments, but the idea is the same.
+
+00:02:35.600 --> 00:02:40.800
+Then, for every acknowledgement that arrives, the sender increases cwnd by one segment.
+
+00:02:40.800 --> 00:02:44.800
+Think about what that means over a round trip.
+
+00:02:44.800 --> 00:02:49.600
+If I have four segments in flight, I get four acknowledgements back,
+
+00:02:49.600 --> 00:02:54.400
+and each one adds a segment, so I end up with eight.
+
+00:02:54.400 --> 00:02:58.400
+In slow start the congestion window doubles every round trip.
+
+00:02:58.400 --> 00:03:04.400
+That is exponential growth, so the name slow start is a bit of a joke.
+
+00:03:04.400 --> 00:03:11.200
+It is only slow because it starts from a small number, and it gets fast very quickly.
+
+00:03:11.200 --> 00:03:15.200
+Slow start keeps going until one of two things happens.
+
+00:03:15.200 --> 00:03:21.600
+Either we see a loss, or cwnd reaches a threshold called the slow start threshold, ssthresh.
+
+00:03:21.600 --> 00:03:27.600
+When cwnd reaches ssthresh, slow start ends and the sender switches to the second phase.
+
+00:03:27.600 --> 00:03:34.000
+Phase two is congestion avoidance. Above the threshold we are probably close to the capacity of
+
+00:03:34.000 --> 00:03:38.000
+the path, so we stop doubling and we probe carefully.
+
+00:03:38.000 --> 00:03:44.400
+In congestion avoidance the sender adds one segment to cwnd per round trip, not per acknowledgement.
+
+00:03:44.400 --> 00:03:48.800
+So the window grows in a straight line instead of exponentially.
+
+00:03:48.800 --> 00:03:52.800
+This is the additive increase part of a scheme we
+
+00:03:52.800 --> 00:03:56.800
+call AIMD, which stands for additive increase, multiplicative decrease.
+
+00:03:56.800 --> 00:04:01.200
+The multiplicative decrease part is what happens when the sender detects
+
+00:04:01.200 --> 00:04:05.200
+a loss, and it cuts the window roughly in half.
+
+00:04:05.200 --> 00:04:11.200
+If you plot cwnd over time in this phase, you get the famous saw tooth.
+
+00:04:11.200 --> 00:04:18.400
+The window climbs slowly, one segment per round trip, then drops sharply, then climbs again. Why this shape?
+
+00:04:18.400 --> 00:04:22.400
+It turns out that AIMD is what makes TCP fair.
+
+00:04:22.400 --> 00:04:26.400
+If two flows share a bottleneck, additive increase and multiplicative
+
+00:04:26.400 --> 00:04:30.400
+decrease together push them toward equal shares of the bandwidth.
+
+00:04:30.400 --> 00:04:34.800
+If we increased multiplicatively as well, the flows would never converge.
+
+00:04:34.800 --> 00:04:38.800
+I won't prove that today, but you should know the
+
+00:04:38.800 --> 00:04:42.800
+result, which is that AIMD converges to a fair share.
+
+00:04:42.800 --> 00:04:46.800
+Let me walk through a quick example with numbers, because
+
+00:04:46.800 --> 00:04:50.800
+this is exactly the kind of question you will get.
+
+00:04:50.800 --> 00:04:54.800
+Say ssthresh is sixteen segments and cwnd starts at one.
+
+00:04:54.800 --> 00:05:01.600
+In slow start the window goes one, two, four, eight, sixteen, one round trip at a time.
+
+00:05:01.600 --> 00:05:06.800
+At sixteen we hit the threshold, so we switch to congestion avoidance, and
+
+00:05:06.800 --> 00:05:11.600
+the window goes seventeen, eighteen, nineteen, twenty, one segment per round trip.
+
+00:05:11.600 --> 00:05:15.600
+Now suppose that at twenty we get three duplicate ACKs.
+
+00:05:15.600 --> 00:05:21.200
+The sender retransmits the missing segment, sets ssthresh to ten, which is half of
+
+00:05:21.200 --> 00:05:26.800
+twenty, sets cwnd to ten, and keeps climbing linearly from there, eleven, twelve, thirteen.
+
+00:05:26.800 --> 00:05:31.200
+Now suppose instead that at twenty the retransmission timer had expired.
+
+00:05:31.200 --> 00:05:36.400
+Then ssthresh is still set to ten, but cwnd goes all the way
+
+00:05:36.400 --> 00:05:41.600
+down to one, and the sender goes back into slow start, one, two,
+
+00:05:41.600 --> 00:05:46.800
+four, eight, and then it switches to linear growth once it reaches ten.
+
+00:05:46.800 --> 00:05:53.200
+So the same loss costs a lot more throughput when it shows up as a timeout.
+
+00:05:53.200 --> 00:05:57.200
+That is the whole reason fast retransmit exists.
+
+00:05:57.200 --> 00:06:02.000
+So how does the sender actually notice that a segment was lost?
+
+00:06:02.000 --> 00:06:08.400
+There are two signals, and they lead to very different reactions, so this part is important.
+
+00:06:08.400 --> 00:06:13.200
+The first signal is duplicate acknowledgements. The second signal is a timeout.
+
+00:06:13.200 --> 00:06:17.200
+Let's take them one at a time. Duplicate acknowledgements first.
+
+00:06:17.200 --> 00:06:24.000
+TCP acknowledgements are cumulative, which means the receiver always acknowledges the next byte it is waiting for.
+
+00:06:24.000 --> 00:06:30.000
+So if segment five is lost but segments six, seven and eight arrive, the receiver
+
+00:06:30.000 --> 00:06:36.000
+keeps sending the same acknowledgement, the one that asks for segment five, again and again.
+
+00:06:36.000 --> 00:06:41.600
+Those repeated acknowledgements are called duplicate ACKs. Three duplicate ACKs trigger a fast retransmit.
+
+00:06:41.600 --> 00:06:45.600
+The sender does not wait for a timer.
+
+00:06:45.600 --> 00:06:52.000
+As soon as it sees the third duplicate acknowledgement, it resends the missing segment right away.
+
+00:06:52.000 --> 00:06:58.800
+Why three and not one? Because packets can be reordered in the network, and one or two
+
+00:06:58.800 --> 00:07:03.200
+duplicates might just mean that a segment took a different path.
+
+00:07:03.200 --> 00:07:07.200
+Three is the agreed signal that it is really gone.
+
+00:07:07.200 --> 00:07:12.800
+And notice what the duplicates tell us, which is that data is still flowing.
+
+00:07:12.800 --> 00:07:18.000
+Later segments are getting through, so the network is congested but not broken.
+
+00:07:18.000 --> 00:07:22.000
+That is why the reaction is mild.
+
+00:07:22.000 --> 00:07:27.200
+With fast recovery, the sender sets ssthresh to half of the current window,
+
+00:07:27.200 --> 00:07:32.000
+sets cwnd to that new threshold, and carries on in congestion avoidance.
+
+00:07:32.000 --> 00:07:37.600
+It does not go back to slow start. Now the second signal, the timeout.
+
+00:07:37.600 --> 00:07:42.000
+The sender keeps a retransmission timer for the oldest unacknowledged segment.
+
+00:07:42.000 --> 00:07:46.800
+If that timer expires before any acknowledgement arrives, something bad has happened.
+
+00:07:46.800 --> 00:07:52.000
+Maybe a whole burst was lost, or maybe the path is badly overloaded.
+
+00:07:52.000 --> 00:07:56.000
+Nothing is getting through, so the reaction is much stronger.
+
+00:07:56.000 --> 00:08:01.200
+On a timeout, ssthresh is set to half of the current window, cwnd
+
+00:08:01.200 --> 00:08:06.000
+drops back to one segment, and we go into slow start again.
+
+00:08:06.000 --> 00:08:12.000
+Let me say that again, because every year people get it wrong on the exam.
+
+00:08:12.000 --> 00:08:18.000
+A timeout does not halve the window. A timeout resets the window to one segment.
+
+00:08:18.000 --> 00:08:22.000
+Halving is the reaction to three duplicate ACKs.
+
+00:08:22.000 --> 00:08:28.000
+After a timeout the sender ramps up again with slow start, doubling each round trip,
+
+00:08:28.000 --> 00:08:34.000
+until it reaches the new lower threshold, and then it switches back to additive increase.
+
+00:08:34.000 --> 00:08:40.000
+The timer value itself is also doubled after each timeout, which is called exponential backoff,
+
+00:08:40.000 --> 00:08:46.000
+so a sender that keeps timing out waits longer and longer before it tries again.
+
+00:08:46.000 --> 00:08:50.000
+Let me put the whole picture together.
+
+00:08:50.000 --> 00:08:55.200
+A connection starts in slow start, with the window doubling every round trip.
+
+00:08:55.200 --> 00:09:02.000
+When it reaches ssthresh, it moves to congestion avoidance and grows by one segment per round trip.
+
+00:09:02.000 --> 00:09:06.400
+Three duplicate ACKs mean a single loss in a working network,
+
+00:09:06.400 --> 00:09:10.800
+so you retransmit at once, halve the window and keep going.
+
+00:09:10.800 --> 00:09:14.800
+A timeout means the network has stalled, so the window
+
+00:09:14.800 --> 00:09:18.800
+drops to one segment and slow start begins again.
+
+00:09:18.800 --> 00:09:24.400
+And through all of this, the receiver window caps what the sender may have
+
+00:09:24.400 --> 00:09:29.600
+in flight, because the sender always uses the smaller of cwnd and rwnd.
+
+00:09:29.600 --> 00:09:36.800
+If you can draw the saw tooth and explain each of those drops, you understand TCP congestion control.
+
+00:09:36.800 --> 00:09:41.600
+Next week we will look at newer algorithms like CUBIC and BBR,
+
+00:09:41.600 --> 00:09:46.400
+which change how the window grows but keep the same basic ideas.
