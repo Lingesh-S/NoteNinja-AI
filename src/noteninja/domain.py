@@ -147,6 +147,7 @@ class ReviewStats(_Frozen):
     unjudged: tuple[str, ...]
     failed_windows: tuple[int, ...]
     failed_batches: tuple[int, ...]
+    failed_ranges: tuple[tuple[float, float], ...] = ()
 
 
 class ReviewMeta(_Frozen):
@@ -165,9 +166,14 @@ class ReviewMeta(_Frozen):
 
 
 class Review(_Frozen):
-    """A complete review: metadata, findings and statistics."""
+    """A complete review: metadata, the notes it judged, findings and statistics.
+
+    The notes are included so a report or the review UI can show the cited lines without
+    reading the notes file again.
+    """
 
     schema_version: Literal[1] = 1
     meta: ReviewMeta
+    notes: Notes
     findings: tuple[Finding, ...]
     stats: ReviewStats

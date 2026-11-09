@@ -28,6 +28,7 @@ class ExtractionOutcome:
     failed_windows: tuple[int, ...]
     prompt_tokens: int
     output_tokens: int
+    last_error: str | None = None
 
 
 def extract_points(
@@ -44,6 +45,7 @@ def extract_points(
     points: list[TeachingPoint] = []
     dropped: Counter[str] = Counter()
     failed: list[int] = []
+    last_error: str | None = None
     extracted = prompt_tokens = output_tokens = 0
 
     for done, window in enumerate(windows, start=1):
@@ -66,8 +68,9 @@ def extract_points(
             )
             try:
                 generation = client.generate(request, ExtractionResult)
-            except ModelOutputError:
+            except ModelOutputError as error:
                 failed.append(window.id)
+                last_error = str(error)
                 if on_progress:
                     on_progress(done, len(windows))
                 continue
@@ -110,6 +113,7 @@ def extract_points(
         failed_windows=tuple(failed),
         prompt_tokens=prompt_tokens,
         output_tokens=output_tokens,
+        last_error=last_error,
     )
 
 

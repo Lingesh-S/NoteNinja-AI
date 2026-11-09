@@ -140,7 +140,7 @@ def check_verdict(point: TeachingPoint, verdict: Verdict, notes: Notes, threshol
         CheckResult(
             name="absence_check",
             passed=not term_lines,
-            detail=f"key terms appear on lines {term_lines}" if term_lines else "",
+            detail=_on_lines("key terms appear", term_lines) if term_lines else "",
         )
     )
 
@@ -165,6 +165,12 @@ def check_verdict(point: TeachingPoint, verdict: Verdict, notes: Notes, threshol
         update={"note_lines": valid_lines, "suggested_fix": fix, "fix_anchor_line": anchor}
     )
     return Finding(point=point, verdict=cleaned, placement=placement, score=0, checks=tuple(checks))
+
+
+def _on_lines(prefix: str, numbers: Sequence[int]) -> str:
+    """Such as "key terms appear on line 7" or "key terms appear on lines 7, 12"."""
+    noun = "line" if len(numbers) == 1 else "lines"
+    return f"{prefix} on {noun} {', '.join(str(n) for n in numbers)}"
 
 
 def _quote_in_lines(quote: str, lines: Sequence[str], threshold: int) -> bool:

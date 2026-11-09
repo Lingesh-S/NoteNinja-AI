@@ -102,6 +102,7 @@ def test_review_json_round_trip() -> None:
             settings={"seed": 7, "model": "qwen3.5:4b"},
             timings={"extract": 12.5},
         ),
+        notes=Notes(source="notes.md", lines=(line(1, "timeout -> cwnd halves"),), sha256="b" * 64),
         findings=(
             Finding(
                 point=point,
@@ -118,8 +119,9 @@ def test_review_json_round_trip() -> None:
             dropped={"quote_not_found": 1},
             labels={"conflict": 1},
             unjudged=(),
-            failed_windows=(),
+            failed_windows=(1,),
             failed_batches=(),
+            failed_ranges=((240.0, 480.0),),
         ),
     )
     restored = Review.model_validate_json(review.model_dump_json())
