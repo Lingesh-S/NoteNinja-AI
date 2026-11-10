@@ -262,10 +262,12 @@ def _lines_with_terms(terms: Sequence[str], notes: Notes) -> list[int]:
         if not text:
             continue
         for term, pattern in patterns:
-            fuzzy = (
-                len(term) >= _MIN_FUZZY_TERM_LENGTH
-                and fuzz.partial_ratio(term, text) >= _KEY_TERM_SIMILARITY
+            # partial_ratio aligns the shorter string inside the longer one, so a line shorter
+            # than the term ("window") would "contain" it ("receiver window"). Compare it whole.
+            similarity = (
+                fuzz.partial_ratio(term, text) if len(term) <= len(text) else fuzz.ratio(term, text)
             )
+            fuzzy = len(term) >= _MIN_FUZZY_TERM_LENGTH and similarity >= _KEY_TERM_SIMILARITY
             if pattern.search(text) or fuzzy:
                 found.append(line.number)
                 break

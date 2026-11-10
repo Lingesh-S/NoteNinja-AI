@@ -150,6 +150,15 @@ def test_missed_with_absent_terms_stays_main() -> None:
     assert check(finding, "absence_check")
 
 
+def test_short_line_does_not_contain_a_longer_term() -> None:
+    # "Window" is part of "receiver window", not the other way round, so this miss stays main.
+    short_lines = notes("# TCP\nWindow\nprefix\n")
+    terms = ("receiver window", "leftmost prefix rule")
+    finding = check_verdict(point(key_terms=terms), verdict("missed"), short_lines, 90)
+    assert finding.placement == "main"
+    assert check(finding, "absence_check")
+
+
 def test_short_term_needs_whole_word() -> None:
     # "ack" appears only inside "ACKs"-free words here: "back" must not count as "ack".
     finding = check_verdict(point(key_terms=("ack",)), verdict("missed"), notes("go back\n"), 90)
