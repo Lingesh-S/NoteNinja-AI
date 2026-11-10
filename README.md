@@ -51,7 +51,7 @@ NoteNinja isn't a chatbot and doesn't use retrieval. It checks every part of the
 
 - **Open-weight models through [Ollama](https://ollama.com).** The default is `qwen3.5:4b`, a 3.3 GB download.
 - **Nothing leaves your machine.** There are no paid APIs, no accounts, no API keys and no telemetry. If you point NoteNinja at an Ollama server on another machine, it warns you that your notes will be sent there.
-- **Target hardware:** a laptop with a 6 GB NVIDIA GPU (RTX 4050 class) and 16 GB of RAM. It also runs on the CPU, just more slowly.
+- **Target hardware:** a laptop with a 6 GB NVIDIA GPU (RTX 4050 class) and 16 GB of RAM. Without a GPU it falls back to the CPU, which is much slower and hasn't been measured yet; if model calls time out, raise `NOTENINJA_TIMEOUT_SECONDS`.
 
 ## Getting started
 

@@ -70,7 +70,7 @@ All core types are immutable Pydantic models in `domain.py`. Times are seconds a
 | Type | Key fields | Notes |
 |---|---|---|
 | `Segment` | `index`, `start`, `end`, `text` | One caption cue or transcript line |
-| `Transcript` | `source`, `segments`, `sha256` | Validated: ordered, non-overlapping, non-empty |
+| `Transcript` | `source`, `segments`, `sha256` | Validated: segments sorted by start time and numbered in order, never empty. Readers clip overlapping cues |
 | `Window` | `id`, `start`, `end`, `first_segment`, `last_segment`, `text`, `segment_offsets` | A slice of the transcript sent to the model. `segment_offsets` maps each position in `text` back to its segment |
 | `NoteLine` | `number`, `text`, `heading_path` | `heading_path` is the chain of Markdown headings above the line |
 | `Notes` | `source`, `lines`, `sha256` | Blank lines are kept so line numbers match the file |
