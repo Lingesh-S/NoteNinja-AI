@@ -1,5 +1,6 @@
 """Model client for an Ollama server running open-weight models."""
 
+import json
 import time
 from collections.abc import Callable
 
@@ -28,10 +29,21 @@ class OllamaClient:
     ) -> None:
         self._settings = settings
         self._sleep = sleep
+        # trust_env=False: requests go straight to the Ollama host, never through a proxy set in
+        # the environment or the system settings, which would see the notes and break localhost.
         self._client = ollama.Client(
-            host=settings.ollama_host, timeout=settings.timeout_seconds, transport=transport
+            host=settings.ollama_host,
+            timeout=settings.timeout_seconds,
+            transport=transport,
+            trust_env=False,
         )
         self._thinking: bool | None = None
+
+    @property
+    def http_client(self) -> httpx.Client:
+        """The HTTP client that talks to Ollama."""
+        client: httpx.Client = self._client._client
+        return client
 
     def describe(self) -> ModelInfo:
         """Find the configured model in Ollama's list. Fails fast, without retries."""
@@ -101,11 +113,16 @@ class OllamaClient:
         while True:
             try:
                 return operation()
-            except (ConnectionError, httpx.TimeoutException) as error:
+            except (ConnectionError, httpx.TransportError) as error:
                 if not retry or attempt >= len(BACKOFF_SECONDS):
                     raise ModelUnavailableError(self._unreachable(error)) from error
                 self._sleep(BACKOFF_SECONDS[attempt])
                 attempt += 1
+            except (json.JSONDecodeError, ValidationError) as error:
+                raise ModelUnavailableError(
+                    f"The server at {self._settings.ollama_host} doesn't look like Ollama: "
+                    "its reply wasn't what Ollama sends. Check NOTENINJA_OLLAMA_HOST."
+                ) from error
             except ollama.ResponseError as error:
                 if error.status_code == 404:
                     raise ModelUnavailableError(self._pull_hint()) from error
@@ -125,7 +142,12 @@ class OllamaClient:
                 f"Ollama at {host} didn't answer within {seconds} seconds. "
                 "Try a smaller model, or raise NOTENINJA_TIMEOUT_SECONDS."
             )
-        return f"Can't reach Ollama at {host}. Start it with: ollama serve"
+        if isinstance(error, ConnectionError | httpx.ConnectError):
+            return f"Can't reach Ollama at {host}. Start it with: ollama serve"
+        return (
+            f"Lost the connection to Ollama at {host}. "
+            "Check that it's still running, or start it with: ollama serve"
+        )
 
 
 def _summarise(error: ValidationError) -> str:

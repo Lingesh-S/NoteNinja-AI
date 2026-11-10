@@ -208,3 +208,32 @@ def test_describe_server_down(settings: Settings) -> None:
     with pytest.raises(ModelUnavailableError, match="ollama serve"):
         make_client(settings, fake, sleeps).describe()
     assert sleeps == []  # describe fails fast so `doctor` answers at once
+
+
+@pytest.mark.parametrize("failure", [httpx.RemoteProtocolError, httpx.ReadError])
+def test_dropped_connection_retries_then_unavailable(
+    settings: Settings, failure: type[httpx.TransportError]
+) -> None:
+    # Ollama quitting or restarting mid-call drops the connection instead of refusing it.
+    sleeps: list[float] = []
+    fake = FakeOllama(failures=[failure] * 3)
+    with pytest.raises(ModelUnavailableError, match="ollama serve"):
+        make_client(settings, fake, sleeps).generate(REQUEST, ExtractionResult)
+    assert sleeps == [1.0, 4.0]
+
+
+def test_server_that_is_not_ollama(settings: Settings) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text="<html>some other service</html>")
+
+    client = OllamaClient(settings, transport=httpx.MockTransport(handler), sleep=lambda s: None)
+    with pytest.raises(ModelUnavailableError, match="doesn't look like Ollama"):
+        client.describe()
+
+
+def test_proxy_settings_are_ignored(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Notes must only ever go to the Ollama host, never through a proxy from the environment.
+    monkeypatch.setenv("HTTP_PROXY", "http://proxy.example:3128")
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example:3128")
+    client = OllamaClient(settings)
+    assert client.http_client.trust_env is False
