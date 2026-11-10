@@ -1,20 +1,20 @@
 [[labels]]
 kind = "missed"
+start = "03:21.600"
+end = "03:38.000"
+quote = "A simple way to search is to try learning rates that differ by a factor of ten, such as zero point one, zero point zero one and zero point zero zero one, and keep the largest one whose loss falls steadily."
+
+[[labels]]
+kind = "missed"
 start = "05:11.200"
 end = "05:23.600"
 quote = "If the loss function is convex, like it is for linear regression with squared error, the picture is simple: there is one bowl, and any local minimum is the global minimum."
 
 [[labels]]
 kind = "missed"
-start = "06:06.400"
-end = "06:23.200"
-quote = "If every weight started at the same value, every unit in a layer would receive the same gradient and the units would stay identical forever. That is called the symmetry problem, and random initialisation breaks the symmetry."
-
-[[labels]]
-kind = "missed"
-start = "08:33.600"
-end = "08:40.800"
-quote = "Standardising every feature to zero mean and unit variance makes the surface much rounder and training much faster."
+start = "07:12.800"
+end = "07:24.800"
+quote = "Many training runs also use a short warmup at the start, where the learning rate ramps up from a small value, which keeps the first few steps from blowing up."
 
 [[labels]]
 kind = "missed"

@@ -23,7 +23,6 @@
 - too large: overshoots the minimum, loss bounces or grows -> training diverges
 - too small: stable but painfully slow
 - plot the loss curve: shoots up / NaN = too high, creeps down slowly = too low
-- search: try lrs a factor of 10 apart (0.1, 0.01, 0.001), keep the largest whose loss falls steadily
 
 ## Batch, SGD, mini-batch
 - batch GD: gradient over the whole training set every step -> accurate but expensive, too slow for millions of examples
@@ -37,6 +36,11 @@
 - neural nets: non-convex, many local minima, flat regions, saddle points
 - high dimensions: saddle points worse than bad local minima (gradient ~ 0 -> training crawls)
 
+## Initialisation
+- different starting weights -> different minima
+- random init, small values scaled to the layer size
+- same start value for every weight -> same gradients, units stay identical forever = symmetry problem; random init breaks the symmetry
+
 ## Momentum
 - plain GD zig zags in a long narrow valley
 - keeps a velocity = exponentially decaying average of past gradients
@@ -45,13 +49,16 @@
 
 ## Learning rate schedules
 - lower the lr as training goes on: step decay (divide by 10 every few epochs), cosine decay
-- warmup: ramp the lr up from a small value at the start so the first steps don't blow up
 
 ## Adam
 - two running averages per weight: mean of gradients (like momentum) and mean of squared gradients
 - own adaptive step size per weight: large noisy gradients -> smaller steps, small gradients -> larger steps
 - defaults: lr 0.001, beta1 0.9, beta2 0.999
 - advice: start with Adam + defaults; plain SGD + momentum only once there's time to tune it
+
+## Practical tips
+- scale features: ranges 0-1 vs 0-100000 -> long stretched ellipse, zig zag
+- standardise to zero mean, unit variance -> rounder surface, much faster training
 
 ## Gradient clipping
 - exploding gradients (e.g. recurrent nets): one huge step can wreck the weights
