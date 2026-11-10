@@ -17,6 +17,7 @@ from noteninja.cache import Cache
 from noteninja.cli import make_client
 from noteninja.config import Settings
 from noteninja.domain import Review
+from noteninja.errors import NoteNinjaError
 from noteninja.llm.client import LLMClient
 from noteninja.pipeline.review import run_review
 from noteninja.sources import read_lecture
@@ -33,10 +34,14 @@ def run_benchmark(
     client_factory: ClientFactory = make_client,
     cache_root: Path | None = None,
     today: date | None = None,
+    timer: Callable[[], float] = time.perf_counter,
 ) -> Path:
     """Review every case once per seed, score the results and write them as JSON.
 
-    Each run starts from an empty cache, so the timings are real.
+    Each seed starts from an empty cache. A lecture's variants then reuse its cached extraction,
+    which keeps their comparison fair but makes them quick, so the speed figure comes only from
+    each lecture's first ("cold") review. A case that fails is recorded with its error and
+    scored as finding nothing, and the run goes on.
     """
     cases = load_dataset(dataset_root)
     with tempfile.TemporaryDirectory(prefix="noteninja-eval-") as scratch:
@@ -50,30 +55,46 @@ def run_benchmark(
             digest = client.describe().digest
             scores: list[CaseScore] = []
             seconds = minutes = checked = failed = 0.0
+            started_lectures: set[str] = set()
             for case in cases:
-                started = time.perf_counter()
-                review = run_review(
-                    case.lecture_path, case.notes_path, client, Cache(settings.cache_dir), settings
-                )
-                elapsed = time.perf_counter() - started
-                score = score_case(review.findings, case.labels)
-                scores.append(score)
+                cold = case.lecture_id not in started_lectures
+                started_lectures.add(case.lecture_id)
                 lecture_minutes = read_lecture(case.lecture_path).segments[-1].end / 60
-                case_checked, case_failed = _checks(review)
-                seconds += elapsed
-                minutes += lecture_minutes
-                checked += case_checked
-                failed += case_failed
+                started = timer()
+                review: Review | None = None
+                error: str | None = None
+                try:
+                    review = run_review(
+                        case.lecture_path,
+                        case.notes_path,
+                        client,
+                        Cache(settings.cache_dir),
+                        settings,
+                    )
+                except NoteNinjaError as problem:
+                    error = str(problem)
+                elapsed = timer() - started
+                score = score_case(review.findings if review else (), case.labels)
+                scores.append(score)
+                if review is not None:
+                    case_checked, case_failed = _checks(review)
+                    checked += case_checked
+                    failed += case_failed
+                    if cold:
+                        seconds += elapsed
+                        minutes += lecture_minutes
                 rows.append(
                     {
                         "lecture_id": case.lecture_id,
                         "variant": case.variant,
                         "seed": seed,
                         **asdict(score),
+                        "cold": cold,
+                        "error": error,
                         "seconds": round(elapsed, 2),
                         "lecture_minutes": round(lecture_minutes, 2),
-                        "prompt_tokens": review.stats.prompt_tokens,
-                        "output_tokens": review.stats.output_tokens,
+                        "prompt_tokens": review.stats.prompt_tokens if review else 0,
+                        "output_tokens": review.stats.output_tokens if review else 0,
                     }
                 )
             metrics = summarize(scores)
@@ -103,6 +124,7 @@ def run_benchmark(
         "seconds_per_lecture_minute": _spread(
             [seed["seconds_per_lecture_minute"] for seed in per_seed]
         ),
+        "failed_cases": sum(1 for row in rows if row["error"]),
         "tokens": {
             "prompt": sum(row["prompt_tokens"] for row in rows),
             "output": sum(row["output_tokens"] for row in rows),
