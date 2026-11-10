@@ -114,9 +114,18 @@ def test_notes_quote_spanning_two_cited_lines_accepted() -> None:
     assert finding.placement == "main"
 
 
-def test_missing_notes_quote_is_accepted() -> None:
+def test_missing_notes_quote_is_accepted_for_covered() -> None:
     finding = check_verdict(point(), verdict("covered", (52,), None), notes(), 90)
     assert finding.placement == "main"
+
+
+def test_conflict_or_partial_without_notes_quote_goes_to_worth_a_check() -> None:
+    for label in ("conflict", "partial"):
+        finding = check_verdict(point(), verdict(label, (1,), None), notes(), 90)
+        assert finding.placement == "worth_a_check", label
+        result = next(c for c in finding.checks if c.name == "notes_quote_matches")
+        assert not result.passed
+        assert result.detail == "no quote from the notes to check"
 
 
 def test_missed_with_present_key_term_goes_to_worth_a_check() -> None:

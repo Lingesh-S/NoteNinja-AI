@@ -28,6 +28,7 @@ _MIN_OVERLAP_SHARE = 0.5
 _KEY_TERM_SIMILARITY = 90
 _MIN_FUZZY_TERM_LENGTH = 4
 _NEEDS_EVIDENCE = frozenset({"covered", "partial", "conflict"})
+_NEEDS_NOTES_QUOTE = frozenset({"partial", "conflict"})
 
 
 @dataclass(frozen=True)
@@ -150,8 +151,9 @@ def check_verdict(point: TeachingPoint, verdict: Verdict, notes: Notes, threshol
     """Run the evidence checks on one verdict and decide where the finding belongs.
 
     Findings without evidence, or whose quote isn't in the cited lines, are dropped. A "missed"
-    point whose key terms do appear in the notes goes to "worth a check". Everything else is
-    provisionally in the main list; ranking decides the final placement.
+    point whose key terms do appear in the notes goes to "worth a check", and so does a conflict
+    or partial verdict that quotes nothing from the notes. Everything else is provisionally in
+    the main list; ranking decides the final placement.
     """
     checks: list[CheckResult] = []
     needs_evidence = verdict.label in _NEEDS_EVIDENCE
@@ -176,14 +178,21 @@ def check_verdict(point: TeachingPoint, verdict: Verdict, notes: Notes, threshol
     )
 
     quote_ok = True
+    unquoted = False  # a conflict or partial needs the notes' words to be shown and checked
     if needs_evidence and valid_lines and verdict.notes_quote:
         cited = [notes.lines[n - 1].text for n in valid_lines]
         quote_ok = _quote_in_lines(verdict.notes_quote, cited, threshold)
+    elif valid_lines and verdict.label in _NEEDS_NOTES_QUOTE:
+        unquoted = True
     checks.append(
         CheckResult(
             name="notes_quote_matches",
-            passed=quote_ok,
-            detail="" if quote_ok else "quote not found in the cited lines",
+            passed=quote_ok and not unquoted,
+            detail=(
+                "no quote from the notes to check"
+                if unquoted
+                else ("" if quote_ok else "quote not found in the cited lines")
+            ),
         )
     )
 
@@ -209,7 +218,7 @@ def check_verdict(point: TeachingPoint, verdict: Verdict, notes: Notes, threshol
     placement: Placement
     if not has_evidence or not quote_ok:
         placement = "dropped"
-    elif term_lines:
+    elif term_lines or unquoted:
         placement = "worth_a_check"
     else:
         placement = "main"

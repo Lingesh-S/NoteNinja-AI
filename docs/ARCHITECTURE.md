@@ -196,7 +196,7 @@ Each verdict goes through checks. Each result is recorded on the finding.
 | Point exists | `point_id` refers to a point in the batch | Verdict ignored |
 | Lines exist | Every number in `note_lines` is a real line | Bad numbers removed |
 | Evidence present | `covered`, `partial` and `conflict` need at least one valid line | Dropped (`no_evidence`) |
-| Notes quote matches | `notes_quote` fuzzy-matches a cited line (threshold as above) | Dropped (`notes_quote_mismatch`) |
+| Notes quote matches | `notes_quote` fuzzy-matches a cited line (threshold as above). A `conflict` or `partial` verdict must give one | Dropped (`notes_quote_mismatch`); with no quote, a conflict or partial moves to `worth_a_check` |
 | Absence check | For `missed`, no key term appears in the notes (whole word, or RapidFuzz `partial_ratio` ≥ 90 for terms of 4+ characters) | Moved to `worth_a_check`, citing the lines where the terms appear |
 | Fix sanity | `suggested_fix` is at most 200 characters, and `fix_anchor_line` exists | Fix kept without an anchor, or removed if too long |
 
