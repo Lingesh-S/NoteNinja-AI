@@ -107,6 +107,8 @@ def review(
     _write(markdown_path, render_markdown(result))
     _write(json_path, render_json(result))
     _print_summary(result, markdown_path, json_path)
+    if cache.write_error:
+        typer.echo(f"Warning: results weren't cached: {cache.write_error}", err=True)
 
 
 @app.command()

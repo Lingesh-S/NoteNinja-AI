@@ -23,6 +23,7 @@ class Cache:
     def __init__(self, root: Path, *, enabled: bool = True) -> None:
         self.root = root
         self.enabled = enabled
+        self.write_error: str | None = None  # the first failed write, if any
 
     @staticmethod
     def key(payload: Mapping[str, object]) -> str:
@@ -41,20 +42,34 @@ class Cache:
         return data if isinstance(data, dict) else None
 
     def put(self, stage: str, key: str, value: Mapping[str, Any]) -> None:
-        """Store a value atomically: write a temporary file, then rename it into place."""
+        """Store a value atomically: write a temporary file, then rename it into place.
+
+        A write that fails (a read-only or full disk, a path under a file, a locked file) is
+        recorded in `write_error` and otherwise ignored: the result just isn't cached.
+        """
         if not self.enabled:
             return
         path = self._path(stage, key)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=".", suffix=".tmp")
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=".", suffix=".tmp")
+        except OSError as error:
+            self._record(error)
+            return
         try:
             with os.fdopen(handle, "w", encoding="utf-8") as stream:
                 json.dump(value, stream, ensure_ascii=False)
             os.replace(temporary, path)
-        except BaseException:
+        except BaseException as error:
             with contextlib.suppress(OSError):
                 os.unlink(temporary)
-            raise
+            if not isinstance(error, OSError):
+                raise
+            self._record(error)
+
+    def _record(self, error: OSError) -> None:
+        if self.write_error is None:
+            self.write_error = f"can't write to {self.root}: {error.strerror or error}"
 
     def clear(self) -> int:
         """Delete every cache entry and return how many were removed.

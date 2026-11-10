@@ -111,6 +111,18 @@ def test_review_warns_on_failed_calls(cache_dir: Path, monkeypatch: pytest.Monke
     assert "1 model call failed" in result.output
 
 
+def test_review_survives_an_unwritable_cache(
+    clean_env: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "taken").write_text("not a folder", encoding="utf-8")
+    monkeypatch.setenv("NOTENINJA_CACHE_DIR", str(tmp_path / "taken" / "cache"))
+    use_client(monkeypatch, planted_client())
+    result = runner.invoke(cli.app, ["review", LECTURE, NOTES])
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "notes.review.md").exists()
+    assert "Warning: results weren't cached" in result.output
+
+
 def test_review_overrides(cache_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     seen = use_client(monkeypatch, planted_client())
     result = runner.invoke(

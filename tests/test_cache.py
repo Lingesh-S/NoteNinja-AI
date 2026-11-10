@@ -78,7 +78,9 @@ def test_clear_leaves_unrelated_files(tmp_path: Path) -> None:
     assert (tmp_path / "projects" / "data.json").exists()
 
 
-def test_failed_write_leaves_no_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_failed_write_is_recorded_and_leaves_no_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     cache = Cache(tmp_path)
     key = Cache.key({"x": 1})
 
@@ -86,7 +88,17 @@ def test_failed_write_leaves_no_files(tmp_path: Path, monkeypatch: pytest.Monkey
         raise OSError("disk full")
 
     monkeypatch.setattr(os, "replace", fail)
-    with pytest.raises(OSError, match="disk full"):
-        cache.put("extract", key, {"v": 1})
+    cache.put("extract", key, {"v": 1})  # a cache that can't be written must not stop a review
+    assert cache.write_error is not None
+    assert "disk full" in cache.write_error
     folder = tmp_path / "extract" / key[:2]
     assert list(folder.iterdir()) == []
+    assert cache.get("extract", key) is None
+
+
+def test_cache_under_a_file_is_recorded(tmp_path: Path) -> None:
+    (tmp_path / "taken").write_text("not a folder", encoding="utf-8")
+    cache = Cache(tmp_path / "taken" / "cache")
+    cache.put("extract", Cache.key({"x": 1}), {"v": 1})
+    assert cache.write_error is not None
+    assert cache.get("extract", Cache.key({"x": 1})) is None
