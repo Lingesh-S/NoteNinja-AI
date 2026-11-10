@@ -3,6 +3,7 @@
 import re
 
 from noteninja.domain import NoteLine
+from noteninja.text import split_lines
 
 _HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$")
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
@@ -17,7 +18,7 @@ def parse_note_lines(text: str, *, markdown: bool) -> tuple[NoteLine, ...]:
     lines: list[NoteLine] = []
     stack: list[tuple[int, str]] = []
     fence: str | None = None
-    for number, raw in enumerate(text.splitlines(), start=1):
+    for number, raw in enumerate(split_lines(text), start=1):
         if markdown:
             fence_match = _FENCE.match(raw)
             if fence_match:

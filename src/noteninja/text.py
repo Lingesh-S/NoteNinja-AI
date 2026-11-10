@@ -1,6 +1,7 @@
 """Text normalisation that remembers where each character came from."""
 
 import math
+import re
 import unicodedata
 from dataclasses import dataclass
 
@@ -27,6 +28,9 @@ class NormalizedText:
         return self.offsets[start], self.offsets[end - 1] + 1
 
 
+_LINE_BREAK = re.compile(r"\r\n|\r|\n")
+
+
 def normalize(text: str) -> NormalizedText:
     """Apply NFKC and case folding, unify quotes and dashes, and collapse whitespace.
 
@@ -48,6 +52,19 @@ def normalize(text: str) -> NormalizedText:
         chars.pop()
         offsets.pop()
     return NormalizedText("".join(chars), tuple(offsets))
+
+
+def split_lines(text: str) -> list[str]:
+    """Split text into lines the way editors number them: at CRLF, CR or LF only.
+
+    Unlike `str.splitlines`, a vertical tab, form feed or Unicode line separator (soft breaks
+    pasted from Word, PowerPoint or a web page) stays inside its line. A final line break does
+    not start an extra empty line.
+    """
+    lines = _LINE_BREAK.split(text)
+    if lines[-1] == "":
+        lines.pop()
+    return lines
 
 
 def word_count(text: str) -> int:

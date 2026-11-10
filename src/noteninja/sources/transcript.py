@@ -4,6 +4,7 @@ import re
 
 from noteninja.errors import InputError
 from noteninja.sources.captions import parse_timestamp
+from noteninja.text import split_lines
 
 _LINE = re.compile(r"^\[(\d{1,2}(?::\d{2}){1,2}(?:[.,]\d{1,3})?)\]\s*(.*)$")
 _MIN_LAST_LINE_SECONDS = 2.0
@@ -13,7 +14,7 @@ _WORDS_PER_SECOND = 2.5
 def parse_timestamped_text(text: str, *, name: str) -> list[tuple[float, float, str]]:
     """Return (start, end, text) per timestamped line; untimed lines continue the line before."""
     entries: list[tuple[float, list[str]]] = []
-    for line in text.splitlines():
+    for line in split_lines(text):
         match = _LINE.match(line.strip())
         if match:
             entries.append((parse_timestamp(match.group(1)), [match.group(2)]))

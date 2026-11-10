@@ -32,6 +32,21 @@ def test_line_numbers_include_blank_lines() -> None:
     assert notes.sha256 == hashlib.sha256((FIX / "basic.md").read_bytes()).hexdigest()
 
 
+@pytest.mark.parametrize("separator", ["\x0b", "\x0c", "\x1c", "\x85", chr(0x2028), chr(0x2029)])
+def test_only_real_line_breaks_start_a_line(separator: str) -> None:
+    # Soft breaks pasted from Word or PowerPoint arrive as a vertical tab; editors don't count
+    # them, so neither may the line numbers.
+    text = f"# TCP\nslow start{separator}doubles cwnd\n\ntimeout -> cwnd halves\n"
+    lines = parse_note_lines(text, markdown=True)
+    assert [line.number for line in lines if line.text == "timeout -> cwnd halves"] == [4]
+    assert len(lines) == 4
+
+
+def test_lone_carriage_returns_are_line_breaks() -> None:
+    lines = parse_note_lines("# A\rone\rtwo\r", markdown=True)
+    assert [line.text for line in lines] == ["# A", "one", "two"]
+
+
 def test_bom_and_crlf(tmp_path: Path) -> None:
     (tmp_path / "n.md").write_bytes(b"\xef\xbb\xbf# A\r\nline\r\n")
     lines = read_notes(tmp_path / "n.md").lines

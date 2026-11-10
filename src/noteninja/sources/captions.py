@@ -6,6 +6,7 @@ import webvtt
 from webvtt.errors import MalformedCaptionError, MalformedFileError
 
 from noteninja.errors import InputError
+from noteninja.text import split_lines
 
 _TIMESTAMP = re.compile(r"^(?:(\d+):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?$")
 
@@ -25,7 +26,7 @@ def parse_captions(text: str, *, srt: bool, name: str) -> list[tuple[float, floa
     """Return (start, end, text) for every cue, with cue tags such as <v Speaker> removed."""
     try:
         captions = (
-            webvtt.from_buffer(text.splitlines(), format="srt") if srt else webvtt.from_string(text)
+            webvtt.from_buffer(split_lines(text), format="srt") if srt else webvtt.from_string(text)
         )
     except (MalformedFileError, MalformedCaptionError) as error:
         kind = "SRT" if srt else "WebVTT"
