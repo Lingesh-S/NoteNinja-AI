@@ -98,11 +98,42 @@ def test_any_exact_run_is_located(data: st.DataObject) -> None:
     assert match.end == transcript.segments[owner[first + length - 1]].end
 
 
+def test_match_reports_span_and_lecture_words() -> None:
+    window, transcript = lecture()
+    match = locate_quote("cwnd drops back to one segment", window, transcript, 90)
+    assert match is not None
+    full_text = " ".join(segment.text for segment in transcript.segments)
+    assert match.text == "cwnd drops back to one segment"
+    assert full_text[match.span[0] : match.span[1]] == match.text
+
+
+def test_span_counts_from_the_start_of_the_transcript() -> None:
+    transcript = transcript_of(durations=[100.0, 100.0, 100.0, 100.0], texts=LECTURE[:4])
+    later = make_windows(transcript, 240, 30)[1]
+    assert later.first_segment > 0
+    match = locate_quote("and we go into slow start again", later, transcript, 90)
+    assert match is not None
+    full_text = " ".join(segment.text for segment in transcript.segments)
+    assert full_text[match.span[0] : match.span[1]] == "and we go into slow start again."
+
+
+def test_fuzzy_match_widened_to_whole_words() -> None:
+    window, transcript = lecture()
+    match = locate_quote("rops back to one segment and we go into slow", window, transcript, 90)
+    assert match is not None
+    assert match.text == "drops back to one segment and we go into slow"
+
+
+def test_fuzzy_match_with_changed_number_rejected() -> None:
+    window, transcript = lecture()
+    assert locate_quote("cwnd drops back to two segments", window, transcript, 90) is None
+
+
 def point(
     point_id: str,
-    start: float,
-    end: float,
+    span: tuple[int, int],
     *,
+    start: float = 10.0,
     importance: Importance = "medium",
     summary: str | None = None,
     quote: str = "a quote of several words",
@@ -115,43 +146,56 @@ def point(
         key_terms=("term",),
         importance=importance,
         start=start,
-        end=end,
+        end=start + 5,
         quote_score=100.0,
+        span=span,
     )
 
 
-def test_dedupe_overlapping_points() -> None:
-    # [10, 20] and [12, 22] overlap for 8 s, which is 80% of the shorter one.
+def test_dedupe_overlapping_spans() -> None:
+    # (100, 150) and (110, 160) share 40 characters, 80% of the shorter one.
     kept, removed = dedupe_points(
-        [point("a", 10, 20, importance="medium"), point("b", 12, 22, importance="high")], 30
+        [point("a", (100, 150), importance="medium"), point("b", (110, 160), importance="high")]
     )
     assert [p.id for p in kept] == ["b"]
     assert removed == 1
 
 
-def test_dedupe_similar_summaries_close_in_time() -> None:
-    a = point("a", 10, 15, summary="Slow start doubles cwnd every round trip")
+def test_dedupe_similar_summaries_with_some_overlap() -> None:
+    a = point("a", (100, 150), summary="Slow start doubles cwnd every round trip")
     b = point(
         "b",
-        30,
-        35,
+        (140, 200),
         summary="slow start doubles cwnd every round trip.",
         quote="a much longer quote with many more words in it",
     )
-    kept, removed = dedupe_points([a, b], 30)
+    kept, removed = dedupe_points([a, b])
     assert [p.id for p in kept] == ["b"]
     assert removed == 1
 
 
-def test_similar_summaries_far_apart_are_kept() -> None:
-    a = point("a", 10, 15, summary="Slow start doubles cwnd every round trip")
-    b = point("b", 100, 105, summary="Slow start doubles cwnd every round trip")
-    kept, removed = dedupe_points([a, b], 30)
+def test_similar_summaries_of_separate_text_are_kept() -> None:
+    a = point("a", (100, 150), summary="Under FCFS the average waiting time is 17 ms")
+    b = point("b", (150, 200), summary="Under SJF the average waiting time is 3 ms")
+    kept, removed = dedupe_points([a, b])
+    assert [p.id for p in kept] == ["a", "b"]
+    assert removed == 0
+
+
+def test_same_cue_different_text_kept() -> None:
+    # Same segment, so the same times, but different sentences in it.
+    kept, removed = dedupe_points([point("a", (0, 40)), point("b", (41, 90))])
     assert [p.id for p in kept] == ["a", "b"]
     assert removed == 0
 
 
 def test_distinct_points_kept() -> None:
-    kept, removed = dedupe_points([point("c", 50, 55), point("a", 10, 15), point("b", 30, 35)], 30)
+    kept, removed = dedupe_points(
+        [
+            point("c", (300, 340), start=50),
+            point("a", (0, 40), start=10),
+            point("b", (100, 140), start=30),
+        ]
+    )
     assert [p.id for p in kept] == ["a", "b", "c"]
     assert removed == 0

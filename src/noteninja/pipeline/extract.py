@@ -93,18 +93,19 @@ def extract_points(
                     id=f"w{window.id}-p{number}",
                     window_id=window.id,
                     summary=item.summary,
-                    quote=item.quote,
+                    quote=match.text,
                     key_terms=tuple(item.key_terms),
                     importance=item.importance,
                     start=match.start,
                     end=match.end,
                     quote_score=match.score,
+                    span=match.span,
                 )
             )
         if on_progress:
             on_progress(done, len(windows))
 
-    kept, removed = dedupe_points(points, settings.overlap_seconds)
+    kept, removed = dedupe_points(points)
     return ExtractionOutcome(
         points=kept,
         extracted=extracted,

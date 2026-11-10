@@ -79,6 +79,7 @@ def test_review_json_round_trip() -> None:
         start=1421.0,
         end=1438.5,
         quote_score=100.0,
+        span=(0, 10),
     )
     verdict = Verdict(
         point_id="w0-p0",

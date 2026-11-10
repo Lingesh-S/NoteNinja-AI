@@ -25,6 +25,7 @@ def finding(
         start=start,
         end=end,
         quote_score=100.0,
+        span=(0, 10),
     )
     verdict = Verdict(
         point_id=point.id,

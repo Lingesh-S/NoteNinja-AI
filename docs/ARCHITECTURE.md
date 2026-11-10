@@ -74,7 +74,7 @@ All core types are immutable Pydantic models in `domain.py`. Times are seconds a
 | `Window` | `id`, `start`, `end`, `first_segment`, `last_segment`, `text`, `segment_offsets` | A slice of the transcript sent to the model. `segment_offsets` maps each position in `text` back to its segment |
 | `NoteLine` | `number`, `text`, `heading_path` | `heading_path` is the chain of Markdown headings above the line |
 | `Notes` | `source`, `lines`, `sha256` | Blank lines are kept so line numbers match the file |
-| `TeachingPoint` | `id`, `window_id`, `summary`, `quote`, `key_terms`, `importance`, `start`, `end`, `quote_score` | `start` and `end` are filled in by the verifier, never by the model |
+| `TeachingPoint` | `id`, `window_id`, `summary`, `quote`, `key_terms`, `importance`, `start`, `end`, `quote_score`, `span` | `quote`, `span`, `start` and `end` are filled in by the verifier from where the quote was found, never by the model |
 | `Verdict` | `point_id`, `label`, `note_lines`, `notes_quote`, `explanation`, `suggested_fix`, `fix_anchor_line` | `label` is `covered`, `partial`, `missed` or `conflict` |
 | `Finding` | `point`, `verdict`, `placement`, `score`, `checks` | `score` is severity × importance; `checks` records each check's result. `verdict` is empty when the model gave none |
 | `ReviewStats` | `points_extracted`, `points_kept`, `duplicates_removed`, `dropped`, `labels`, `unjudged`, `failed_windows`, `failed_batches`, `failed_ranges`, `prompt_tokens`, `output_tokens` | Counts for the report header, plus the parts of the lecture that failed |
@@ -171,14 +171,13 @@ Thinking is off for this step to keep it fast.
 The verifier (`pipeline/verify.py`) locates every quote in its window. The match is done on normalised text: Unicode NFKC, case-folded, quotes and dashes unified, whitespace collapsed. `text.py` keeps a map from normalised offsets back to original offsets.
 
 1. Try an exact substring match first.
-2. Otherwise, use RapidFuzz `partial_ratio_alignment`, which returns a score and the matched span. Accept it if the score is at least `quote_match_threshold` (default 90).
-3. Map the matched span back to segments, and take the first segment's start and the last segment's end as the point's timestamps.
+2. Otherwise, use RapidFuzz `partial_ratio_alignment`, which returns a score and the matched span. Accept it if the score is at least `quote_match_threshold` (default 90) and the match keeps the quote's figures: a quote that says "two segments" where the lecture says "one segment" is not found.
+3. Widen the matched span to whole words. The point's `quote` becomes the lecturer's words in that span, so a report never shows the model's rewording as a quote. The span is stored on the point as character offsets into the transcript text (the segments joined by single spaces).
+4. Map the span back to segments, and take the first segment's start and the last segment's end as the point's timestamps.
 
 Quotes shorter than 4 words are too generic to locate and are dropped, as are quotes with no match. Each drop is counted in `stats` by reason.
 
-Overlapping windows produce duplicate points. Two points count as duplicates when:
-- their matched spans overlap by more than half; or
-- their summaries are very similar (RapidFuzz `token_set_ratio` ≥ 85) and they start within `overlap_seconds` of each other.
+Overlapping windows produce duplicate points: the same sentence is found from both windows. Two points count as duplicates when their spans overlap by more than half of the shorter one, or overlap at all and their summaries are very similar (RapidFuzz `token_set_ratio` ≥ 85). Times alone never make two points duplicates, because one caption cue can hold several separate facts.
 
 The point with higher importance, or else the longer quote, is kept.
 

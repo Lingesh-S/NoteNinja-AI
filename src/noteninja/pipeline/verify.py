@@ -2,6 +2,7 @@
 
 import bisect
 import re
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -31,17 +32,28 @@ _NEEDS_EVIDENCE = frozenset({"covered", "partial", "conflict"})
 
 @dataclass(frozen=True)
 class QuoteMatch:
-    """Where a quote was found: its similarity score and the times of the segments it covers."""
+    """Where a quote was found.
+
+    `text` is the lecturer's words at that place, widened to whole words; `span` gives their
+    character offsets in the transcript text (segments joined by single spaces); `start` and
+    `end` are the times of the segments they cover.
+    """
 
     score: float
     start: float
     end: float
+    span: tuple[int, int]
+    text: str
 
 
 def locate_quote(
     quote: str, window: Window, transcript: Transcript, threshold: int
 ) -> QuoteMatch | None:
-    """Find a quote in its window. The timestamps come from the matched text, not the model."""
+    """Find a quote in its window. The timestamps come from the matched text, not the model.
+
+    A close but inexact match is accepted only if it keeps the quote's numbers, so a quote with
+    a changed figure ("two segments" for "one segment") counts as not found.
+    """
     if word_count(quote) < MIN_QUOTE_WORDS:
         return None
     wanted = normalize(quote)
@@ -58,40 +70,80 @@ def locate_quote(
             return None
         span = (alignment.dest_start, alignment.dest_end)
         score = alignment.score
-    start_char, end_char = haystack.to_original(*span)
+    start_char, end_char = _whole_words(window.text, *haystack.to_original(*span))
+    if start_char >= end_char:
+        return None
+    text = window.text[start_char:end_char]
+    if score < 100 and _numbers(quote) != _numbers(text):
+        return None
     first = bisect.bisect_right(window.segment_offsets, start_char) - 1
     last = bisect.bisect_right(window.segment_offsets, end_char - 1) - 1
     segments = transcript.segments
+    offset = sum(len(segment.text) + 1 for segment in segments[: window.first_segment])
     return QuoteMatch(
         score=score,
         start=segments[window.first_segment + first].start,
         end=segments[window.first_segment + last].end,
+        span=(offset + start_char, offset + end_char),
+        text=text,
     )
 
 
-def dedupe_points(
-    points: Sequence[TeachingPoint], overlap_seconds: float
-) -> tuple[tuple[TeachingPoint, ...], int]:
-    """Remove duplicates from overlapping windows. Returns the kept points and how many went.
+def _whole_words(text: str, start: int, end: int) -> tuple[int, int]:
+    """Trim spaces off a character range, then widen it to whole words."""
+    while start < end and text[start].isspace():
+        start += 1
+    while end > start and text[end - 1].isspace():
+        end -= 1
+    while start > 0 and not text[start - 1].isspace():
+        start -= 1
+    while end < len(text) and not text[end].isspace():
+        end += 1
+    return start, end
 
-    Higher importance wins, then the longer quote, then the earlier point.
+
+_NUMBER_WORDS = frozenset(
+    (  # noqa: SIM905 - a word list reads better as one string
+        "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+        "fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy "
+        "eighty ninety hundred thousand million billion trillion half halves halved quarter "
+        "double doubles doubled twice triple tripled once single"
+    ).split()
+)
+
+
+def _numbers(text: str) -> Counter[str]:
+    """The figures in a text: digit runs and number words, normalised."""
+    tokens = re.findall(r"\d+(?:[.,]\d+)*|[^\W\d_]+", normalize(text).text)
+    return Counter(t for t in tokens if t[0].isdigit() or t in _NUMBER_WORDS)
+
+
+def dedupe_points(points: Sequence[TeachingPoint]) -> tuple[tuple[TeachingPoint, ...], int]:
+    """Remove the same point found twice, as happens where windows overlap.
+
+    Two points are the same when their quotes cover the same lecture text: their spans overlap
+    by more than half of the shorter one, or overlap at all and have near-identical summaries.
+    Higher importance wins, then the longer quote, then the earlier point. Returns the kept
+    points and how many went.
     """
     ranked = sorted(points, key=lambda p: (-_IMPORTANCE_RANK[p.importance], -len(p.quote), p.start))
     kept: list[TeachingPoint] = []
     for candidate in ranked:
-        if not any(_are_duplicates(candidate, other, overlap_seconds) for other in kept):
+        if not any(_are_duplicates(candidate, other) for other in kept):
             kept.append(candidate)
-    kept.sort(key=lambda p: (p.start, p.end))
+    kept.sort(key=lambda p: (p.start, p.end, p.span))
     return tuple(kept), len(points) - len(kept)
 
 
-def _are_duplicates(a: TeachingPoint, b: TeachingPoint, overlap_seconds: float) -> bool:
-    shorter = min(a.end - a.start, b.end - b.start)
-    overlap = min(a.end, b.end) - max(a.start, b.start)
-    if overlap > _MIN_OVERLAP_SHARE * max(shorter, 0.0):
+def _are_duplicates(a: TeachingPoint, b: TeachingPoint) -> bool:
+    shared = min(a.span[1], b.span[1]) - max(a.span[0], b.span[0])
+    if shared <= 0:
+        return False
+    shorter = min(a.span[1] - a.span[0], b.span[1] - b.span[0])
+    if shared > _MIN_OVERLAP_SHARE * shorter:
         return True
     similarity = fuzz.token_set_ratio(normalize(a.summary).text, normalize(b.summary).text)
-    return similarity >= _SUMMARY_SIMILARITY and abs(a.start - b.start) <= overlap_seconds
+    return similarity >= _SUMMARY_SIMILARITY
 
 
 def check_verdict(point: TeachingPoint, verdict: Verdict, notes: Notes, threshold: int) -> Finding:

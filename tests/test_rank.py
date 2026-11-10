@@ -19,6 +19,7 @@ def finding(
         start=start,
         end=start + 1,
         quote_score=100.0,
+        span=(0, 10),
     )
     verdict = (
         Verdict(

@@ -21,6 +21,7 @@ def point(key_terms: tuple[str, ...] = ("cwnd",)) -> TeachingPoint:
         start=1.0,
         end=2.0,
         quote_score=100.0,
+        span=(0, 10),
     )
 
 

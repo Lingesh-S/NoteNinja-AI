@@ -76,6 +76,66 @@ def test_short_quote_dropped(clean_env: None, tmp_path: Path) -> None:
     assert outcome.dropped == {"quote_too_short": 1}
 
 
+def points_reply(*items: tuple[str, str]) -> FakeLLMClient:
+    """A fake that answers with one point per (summary, quote) pair."""
+    points = [
+        ExtractedPoint(summary=summary, quote=quote, key_terms=["cwnd"], importance="high")
+        for summary, quote in items
+    ]
+    return FakeLLMClient(lambda request, schema: ExtractionResult(points=points))
+
+
+def test_two_points_in_one_cue_are_both_kept(clean_env: None, tmp_path: Path) -> None:
+    t = transcript_of(
+        durations=[6.0],
+        texts=[
+            "Slow start doubles the window every round trip. "
+            "A timeout drops the window back to one segment."
+        ],
+    )
+    fake = points_reply(
+        ("Slow start doubles cwnd", "Slow start doubles the window every round trip."),
+        ("A timeout resets cwnd", "A timeout drops the window back to one segment."),
+    )
+    outcome = extract_points(t, make_windows(t, 240, 30), fake, Cache(tmp_path), Settings())
+    assert len(outcome.points) == 2
+    assert outcome.duplicates_removed == 0
+
+
+def test_similar_summaries_of_different_sentences_are_kept(clean_env: None, tmp_path: Path) -> None:
+    t = transcript_of(
+        durations=[5.0, 5.0],
+        texts=[
+            "Under FCFS the average waiting time is seventeen milliseconds.",
+            "Under SJF the average waiting time is three milliseconds.",
+        ],
+    )
+    fake = points_reply(
+        ("Under FCFS the average waiting time is 17 ms.", "Under FCFS the average waiting time"),
+        ("Under SJF the average waiting time is 3 ms.", "Under SJF the average waiting time"),
+    )
+    outcome = extract_points(t, make_windows(t, 240, 30), fake, Cache(tmp_path), Settings())
+    assert [p.start for p in outcome.points] == [0.0, 5.0]
+    assert outcome.duplicates_removed == 0
+
+
+def test_fuzzy_quote_shows_the_lecture_words(clean_env: None, tmp_path: Path) -> None:
+    t = transcript()
+    fake = one_point("When a timeout happens, cwnd drops back to one segment")
+    outcome = extract_points(t, make_windows(t, 240, 30), fake, Cache(tmp_path), Settings())
+    [point] = outcome.points
+    assert point.quote_score < 100
+    assert point.quote == "When a timeout happens cwnd drops back to one segment."
+
+
+def test_fuzzy_quote_with_a_changed_number_dropped(clean_env: None, tmp_path: Path) -> None:
+    t = transcript()
+    fake = one_point("When a timeout happens cwnd drops back to two segments.")
+    outcome = extract_points(t, make_windows(t, 240, 30), fake, Cache(tmp_path), Settings())
+    assert outcome.points == ()
+    assert outcome.dropped == {"quote_not_found": 1}
+
+
 def test_requests_disable_thinking_and_omit_timestamps(settings: Settings) -> None:
     t = transcript()
     windows = make_windows(t, settings.window_seconds, settings.overlap_seconds)

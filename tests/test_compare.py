@@ -32,6 +32,7 @@ def point(point_id: str, quote: str = "a quote of several words") -> TeachingPoi
         start=0.0,
         end=1.0,
         quote_score=100.0,
+        span=(0, 10),
     )
 
 

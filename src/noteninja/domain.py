@@ -93,7 +93,11 @@ class ModelInfo(_Frozen):
 
 
 class TeachingPoint(_Frozen):
-    """Something the lecturer taught, located in the transcript by its quote."""
+    """Something the lecturer taught, located in the transcript by its quote.
+
+    `quote` is the lecturer's own words where the model's quote was found. `span` is where they
+    are: character offsets into the transcript text, the segments joined by single spaces.
+    """
 
     id: str
     window_id: int
@@ -104,6 +108,7 @@ class TeachingPoint(_Frozen):
     start: float
     end: float
     quote_score: float
+    span: tuple[int, int]
 
 
 class Verdict(_Frozen):
