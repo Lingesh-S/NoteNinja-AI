@@ -22,13 +22,17 @@ Everything else in the notes matches the lecture, so other findings are worth re
 
 ## How the default model did
 
-This is the result for `qwen3.5:4b` on 2026-11-09:
-- **Caught:** the conflict and the missing receiver-window cap. It also flagged that the notes never mention flow control, which is a fair gap.
-- **Missed:** it judged the fast-retransmit trigger and the slow-start doubling as covered.
-- **Grounding:** all 46 quotes it extracted were found in the transcript.
-- **Set aside:** 17 points it called covered without citing a note line were dropped by the evidence checks.
+This is the result for `qwen3.5:4b` on 2026-12-19. It's a small local model, and it shows:
 
-The evaluation harness measures this across more lectures, and the results guide prompt and model changes.
+- **Caught:**
+  - the planted conflict (`timeout -> cwnd halves`);
+  - the missing receiver-window cap, and that the notes never mention flow control, which is a fair gap.
+- **Missed:** it judged both the fast-retransmit trigger and the slow-start doubling as covered.
+- **Wrong suggested fixes:** the conflict is right, but it's reported three times (once for each moment the lecture repeats the rule), and each suggested fix is backwards or garbled. Trust the lecture quote, not the suggestion.
+- **False alarms:** it flags line 33 (fast recovery) as a conflict, although that line is correct. The PARTIAL finding's suggestion is also wrong.
+- **Set aside:** the evidence checks dropped 6 findings before they reached the review.
+
+The evaluation harness measures this across more lectures. See [the results](../../evals/RESULTS.md).
 
 ## Run it yourself
 

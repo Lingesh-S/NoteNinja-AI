@@ -348,9 +348,11 @@ The harness measures what users care about: does NoteNinja find the gaps, and ar
 - processing time;
 - token counts.
 
-Each model runs with three different seeds, and results show the mean and spread.
+`run` uses three seeds by default, and results show the mean and spread. At temperature 0 a seed normally changes nothing: in the Phase 1 run two seeds gave identical results on all 9 cases.
 
 **Choosing the default model:** among models with precision ≥ 0.85, pick the highest recall on omissions. If two are close, pick the faster one. If none reaches 0.85, pick the most precise and document the gap.
+
+The rule is a starting point, not the last word: a model that reaches the precision target but almost never finds changed facts fails the product's job. That happened in Phase 1, so the default stayed `qwen3.5:4b` (see [the run notes](../evals/RESULTS.md)).
 
 **Running it:**
 - `uv run python -m evals run --model qwen3.5:4b` writes `evals/results/<date>-<model>.json`.

@@ -4,7 +4,7 @@
 
 **Your notes, reviewed.** NoteNinja compares the notes you took with the lecture you took them from. It shows what you missed and what you wrote down differently, and links every finding to the moment in the recording. Later phases add a drill on just those gaps. Everything runs on your own computer with free, open-source models.
 
-> **Status: Phase 1 in progress.** The command-line review works on lecture captions and Markdown or text notes. The open-model benchmark is next. See the [roadmap](docs/ROADMAP.md).
+> **Status: Phase 1 ready for review.** The command-line review works on lecture captions and Markdown or text notes, and four open models are benchmarked. The results don't meet the accuracy targets yet. See the [benchmark](#benchmark) and [roadmap](docs/ROADMAP.md).
 
 ## Why
 
@@ -14,25 +14,25 @@ Most AI study tools solve this by writing the notes for you. A CSCW 2025 study (
 
 ## What a review looks like
 
-This is the start of a real review, made with the default model for the [TCP congestion control example](examples/tcp-congestion/). The notes have a planted conflict and a planted omission, and NoteNinja found both:
+This is from a real review by the default model for the [TCP congestion control example](examples/tcp-congestion/), whose notes have mistakes planted on purpose:
 
 ```markdown
-### CONFLICT · high importance · 7:56-8:06
+### CONFLICT · high importance · 8:06-8:22
 
-- Lecture: "On a timeout, ssthresh is set to half of the current window, cwnd drops back to one segment, and we go into slow start again."
-- Your notes: line 29: "timeout -> cwnd halves"; line 30: "timer doubles after every timeout (exponential backoff)"
-- Suggested: line 29: "On a timeout: cwnd drops to 1 segment (not halved)."
-- Why: The notes state that on a timeout, the window is cut in half, which contradicts the lecture stating it resets to one segment.
+- Lecture: "every year people get it wrong on the exam. A timeout does not halve the window. A timeout resets the window to one segment. Halving is the reaction to three duplicate ACKs."
+- Your notes: line 29: "timeout -> cwnd halves"
+- Suggested: line 29: "Change 'A timeout resets the window to one segment' to 'A timeout cuts the window in half'."
+- Why: The lecture indicates the window is halved on a timeout, whereas the teaching point claims it resets to one segment.
 
 ### MISSED · high importance · 1:11-1:31
 
 - Lecture: "The receiver advertises rwnd in every acknowledgement it sends back. It is saying, here is how much free buffer space I have left. The receiver window caps all of this, so the sender can never have more unacknowledged data in flight than the smaller of the two windows allows."
 - Your notes: nothing found
-- Suggested: "Add: Receiver advertises rwnd in every ACK; sender uses min(cwnd, rwnd)."
-- Why: The notes do not mention that the receiver advertises rwnd in ACKs to cap unacknowledged data.
+- Suggested: "Add: - Sender uses min(cwnd, rwnd) to limit unacknowledged data"
+- Why: The notes do not mention that the receiver advertises rwnd in ACKs or that sender data is capped by min(cwnd, rwnd).
 ```
 
-It isn't perfect: the model also judged two planted gaps as covered. The [example's README](examples/tcp-congestion/README.md) goes through what it caught and what it missed, and the [evaluation harness](#evaluation) measures this across more lectures.
+Both findings are real: the notes say a timeout halves the window, and they leave out the receiver window. But the conflict's suggested fix is **backwards**, which is why every finding quotes the lecture: check the quote, not the suggestion. The model also missed two planted gaps and raised one false conflict. The [example's README](examples/tcp-congestion/README.md) goes through all of it, and the [benchmark](#benchmark) measures this across more lectures.
 
 ## How it works
 
@@ -94,6 +94,19 @@ This writes `notes.review.md` and `notes.review.json` to the current folder. On 
 
 Every setting can be changed with an environment variable or a `.env` file. Copy [.env.example](.env.example) to `.env` and uncomment what you need; it lists every setting with its default. For example, `NOTENINJA_MODEL` picks the model and `NOTENINJA_CACHE_DIR` moves the cache.
 
+## Benchmark
+
+Four small open models, each reviewing 9 cases made from 3 synthetic lectures, on a laptop with a 6 GB RTX 4050 (2026-12-19):
+
+| Model | Findings right / wrong | Removed points caught | Changed facts caught | Minutes per lecture hour |
+|---|---|---|---|---|
+| **`qwen3.5:4b` (default)** | 11 / 6 | 5 of 12 | 6 of 9 | 22 |
+| `ministral-3:3b` | 8 / 1 | 7 of 12 | 1 of 9 | 19.5 |
+| `phi4-mini` | 2 / 1 | 2 of 12 | 0 of 9 | about 15 |
+| `granite4:3b` | none reported | 0 of 12 | 0 of 9 | about 9 |
+
+The targets are 85% of findings right, 75% of removed points caught, 60% of changed facts caught and 15 minutes per lecture hour. `qwen3.5:4b` meets only the changed-facts target. `ministral-3:3b` is more often right but almost never notices a fact you wrote down wrong, so `qwen3.5:4b` stays the default. The dataset is small, so read these as a first baseline. Full results and notes are in [RESULTS.md](evals/RESULTS.md).
+
 ## Development
 
 ```bash
@@ -121,7 +134,7 @@ uv run python -m evals report
 
 | Phase | What you get | Status |
 |---|---|---|
-| 1 | Review captions (`.vtt`, `.srt`) against Markdown or text notes from the command line; evaluation harness; open-model benchmark | In progress |
+| 1 | Review captions (`.vtt`, `.srt`) against Markdown or text notes from the command line; evaluation harness; open-model benchmark | In review |
 | 2 | Audio and video with local transcription; Word and PDF notes, covering Word, Google Docs and OneNote exports | Planned |
 | 3 | Local review UI: jump to each moment, accept suggested fixes | Planned |
 | 4 | Handwritten notes and slides | Planned |

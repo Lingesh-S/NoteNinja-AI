@@ -2,7 +2,7 @@
   "schema_version": 1,
   "meta": {
     "noteninja_version": "0.1.0",
-    "created_at": "2026-11-09T15:29:52.659719Z",
+    "created_at": "2026-12-19T12:02:59.907853Z",
     "lecture": "lecture.vtt",
     "notes": "notes.md",
     "lecture_sha256": "54e681e0ebe354f48314f7aec963bbc0438bf4ad0bb589a3a3b1f36c93d2ad47",
@@ -28,10 +28,10 @@
       "max_findings": 15
     },
     "timings": {
-      "read": 0.011973399959970266,
-      "extract": 119.89328700001352,
-      "compare": 91.465138700034,
-      "check": 0.009992500010412186
+      "read": 0.017027800000505522,
+      "extract": 119.14880439999979,
+      "compare": 95.65742440000031,
+      "check": 0.012613299999429728
     }
   },
   "notes": {
@@ -331,31 +331,218 @@
       "point": {
         "id": "w2-p5",
         "window_id": 2,
-        "summary": "On a timeout, ssthresh is set to half the current window and cwnd drops to one segment.",
+        "summary": "On a timeout, ssthresh is set to half the current window and cwnd drops back to one segment.",
         "quote": "On a timeout, ssthresh is set to half of the current window, cwnd drops back to one segment, and we go into slow start again.",
         "key_terms": [
           "timeout",
           "ssthresh",
-          "half",
           "cwnd",
           "one segment"
         ],
         "importance": "high",
         "start": 476.0,
         "end": 486.0,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          6734,
+          6859
+        ]
       },
       "verdict": {
         "point_id": "w2-p5",
         "label": "conflict",
         "note_lines": [
+          29
+        ],
+        "notes_quote": "L29: - timeout -> cwnd halves",
+        "explanation": "The lecture states the window is halved on loss (which includes timeouts in this context), but the teaching point says it resets to one segment.",
+        "suggested_fix": "Change 'cwnd drops back to one segment' to 'cwnd is cut in half'.",
+        "fix_anchor_line": 29
+      },
+      "placement": "main",
+      "score": 9,
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "point": {
+        "id": "w2-p6",
+        "window_id": 2,
+        "summary": "A timeout resets the window to one segment rather than halving it, unlike the reaction to three duplicate ACKs.",
+        "quote": "every year people get it wrong on the exam. A timeout does not halve the window. A timeout resets the window to one segment. Halving is the reaction to three duplicate ACKs.",
+        "key_terms": [
+          "exam",
+          "halve",
+          "reset",
+          "one segment"
+        ],
+        "importance": "high",
+        "start": 486.0,
+        "end": 502.0,
+        "quote_score": 100.0,
+        "span": [
+          6891,
+          7064
+        ]
+      },
+      "verdict": {
+        "point_id": "w2-p6",
+        "label": "conflict",
+        "note_lines": [
+          29
+        ],
+        "notes_quote": "L29: - timeout -> cwnd halves",
+        "explanation": "The lecture indicates the window is halved on a timeout, whereas the teaching point claims it resets to one segment.",
+        "suggested_fix": "Change 'A timeout resets the window to one segment' to 'A timeout cuts the window in half'.",
+        "fix_anchor_line": 29
+      },
+      "placement": "main",
+      "score": 9,
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "point": {
+        "id": "w2-p7",
+        "window_id": 2,
+        "summary": "After a timeout, the sender uses slow start to double cwnd each round trip until reaching the new ssthresh.",
+        "quote": "After a timeout the sender ramps up again with slow start, doubling each round trip, until it reaches the new lower threshold, and then it switches back to additive increase.",
+        "key_terms": [
+          "slow start",
+          "doubling",
+          "additive increase"
+        ],
+        "importance": "high",
+        "start": 502.0,
+        "end": 514.0,
+        "quote_score": 100.0,
+        "span": [
+          7065,
+          7239
+        ]
+      },
+      "verdict": {
+        "point_id": "w2-p7",
+        "label": "conflict",
+        "note_lines": [
           29,
           30
         ],
-        "notes_quote": "timeout -> cwnd halves",
-        "explanation": "The notes state that on a timeout, the window is cut in half, which contradicts the lecture stating it resets to one segment.",
-        "suggested_fix": "On a timeout: cwnd drops to 1 segment (not halved).",
+        "notes_quote": "L29: - timeout -> cwnd halves; L30: - timer doubles after every timeout (exponential backoff)",
+        "explanation": "The lecture says the window is halved on a timeout and uses exponential backoff, but the teaching point claims it resets to one segment and uses slow start.",
+        "suggested_fix": "Change 'After a timeout, the sender uses slow start...' to 'After a timeout, the sender continues in congestion avoidance...'.",
         "fix_anchor_line": 29
+      },
+      "placement": "main",
+      "score": 9,
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "point": {
+        "id": "w2-p10",
+        "window_id": 2,
+        "summary": "Three duplicate ACKs trigger fast recovery (halve window, continue), while a timeout triggers slow start (reset to one segment).",
+        "quote": "Three duplicate ACKs mean a single loss in a working network, so you retransmit at once, halve the window and keep going. A timeout means the network has stalled, so the window drops to one segment and slow start begins again.",
+        "key_terms": [
+          "fast recovery",
+          "slow start",
+          "retransmit"
+        ],
+        "importance": "high",
+        "start": 542.0,
+        "end": 558.8,
+        "quote_score": 100.0,
+        "span": [
+          7634,
+          7860
+        ]
+      },
+      "verdict": {
+        "point_id": "w2-p10",
+        "label": "conflict",
+        "note_lines": [
+          33
+        ],
+        "notes_quote": "L33: - ssthresh = cwnd / 2, cwnd = ssthresh, stay in congestion avoidance (no slow start)",
+        "explanation": "The lecture states the sender stays in congestion avoidance after three duplicate ACKs, but the teaching point claims it triggers slow start.",
+        "suggested_fix": "Change 'triggers slow start' to 'continues in congestion avoidance'.",
+        "fix_anchor_line": 33
       },
       "placement": "main",
       "score": 9,
@@ -401,15 +588,19 @@
         "importance": "high",
         "start": 71.6,
         "end": 91.2,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          963,
+          1239
+        ]
       },
       "verdict": {
         "point_id": "w0-p2",
         "label": "missed",
         "note_lines": [],
         "notes_quote": null,
-        "explanation": "The notes do not mention that the receiver advertises rwnd in ACKs to cap unacknowledged data.",
-        "suggested_fix": "Add: Receiver advertises rwnd in every ACK; sender uses min(cwnd, rwnd).",
+        "explanation": "The notes do not mention that the receiver advertises rwnd in ACKs or that sender data is capped by min(cwnd, rwnd).",
+        "suggested_fix": "Add: - Sender uses min(cwnd, rwnd) to limit unacknowledged data",
         "fix_anchor_line": null
       },
       "placement": "main",
@@ -455,7 +646,11 @@
         "importance": "high",
         "start": 91.2,
         "end": 104.4,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          1297,
+          1397
+        ]
       },
       "verdict": {
         "point_id": "w0-p3",
@@ -463,7 +658,7 @@
         "note_lines": [],
         "notes_quote": null,
         "explanation": "The notes do not explicitly define flow control as distinct from congestion control.",
-        "suggested_fix": "Add: Flow control is managed by rwnd; it's a different problem than congestion control.",
+        "suggested_fix": "Add: - Flow control uses rwnd to prevent receiver buffer overflow",
         "fix_anchor_line": null
       },
       "placement": "main",
@@ -510,7 +705,11 @@
         "importance": "high",
         "start": 326.8,
         "end": 346.8,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          4592,
+          4862
+        ]
       },
       "verdict": {
         "point_id": "w1-p11",
@@ -519,8 +718,8 @@
           24
         ],
         "notes_quote": "loss at 20 -> ssthresh = 10",
-        "explanation": "The notes show the drop to 10 but miss the critical detail that cwnd also resets to 10 (not just ssthresh).",
-        "suggested_fix": "Add: cwnd also drops to 10, then continues linear growth.",
+        "explanation": "The note implies cwnd drops to ssthresh but misses the explicit rule that cwnd also halves (to 10) in fast retransmit.",
+        "suggested_fix": "Add: - Fast retransmit sets cwnd = ssthresh (no slow start)",
         "fix_anchor_line": null
       },
       "placement": "main",
@@ -567,15 +766,19 @@
         "importance": "high",
         "start": 55.6,
         "end": 71.6,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          734,
+          962
+        ]
       },
       "verdict": {
         "point_id": "w0-p1",
         "label": "missed",
         "note_lines": [],
         "notes_quote": null,
-        "explanation": "The notes do not mention the receiver window (rwnd) or the two limits on the sender.",
-        "suggested_fix": "Add: There are two limits: cwnd protects the network, rwnd protects the receiver.",
+        "explanation": "The notes do not mention the receiver window (rwnd) or the second limit on the sender.",
+        "suggested_fix": "Add: - rwnd = receiver window = free buffer space advertised by receiver",
         "fix_anchor_line": null
       },
       "placement": "worth_a_check",
@@ -621,15 +824,19 @@
         "importance": "medium",
         "start": 270.4,
         "end": 282.8,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          3771,
+          3948
+        ]
       },
       "verdict": {
         "point_id": "w1-p7",
         "label": "missed",
         "note_lines": [],
         "notes_quote": null,
-        "explanation": "The notes do not mention the theoretical consequence of multiplicative-only growth (non-convergence).",
-        "suggested_fix": "Add: Without AIMD, flows would never converge if they increased multiplicatively.",
+        "explanation": "The notes do not mention that purely multiplicative increase would prevent convergence.",
+        "suggested_fix": "Add: - Multiplicative increase alone prevents flow convergence",
         "fix_anchor_line": null
       },
       "placement": "worth_a_check",
@@ -664,28 +871,32 @@
     },
     {
       "point": {
-        "id": "w1-p12",
-        "window_id": 1,
-        "summary": "A timeout costs more throughput than three duplicate ACKs because it restarts slow start.",
-        "quote": "So the same loss costs a lot more throughput when it shows up as a timeout. That is the whole reason fast retransmit exists.",
+        "id": "w2-p11",
+        "window_id": 2,
+        "summary": "The receiver window (rwnd) caps the sender's in-flight data, and the sender uses the smaller of cwnd or rwnd.",
+        "quote": "And through all of this, the receiver window caps what the sender may have in flight, because the sender always uses the smaller of cwnd and rwnd.",
         "key_terms": [
-          "timeout",
-          "fast retransmit",
-          "throughput"
+          "receiver window",
+          "rwnd",
+          "cwnd"
         ],
         "importance": "high",
-        "start": 346.8,
-        "end": 357.2,
-        "quote_score": 100.0
+        "start": 558.8,
+        "end": 569.6,
+        "quote_score": 100.0,
+        "span": [
+          7861,
+          8007
+        ]
       },
       "verdict": {
-        "point_id": "w1-p12",
+        "point_id": "w2-p11",
         "label": "missed",
         "note_lines": [],
         "notes_quote": null,
-        "explanation": "The notes do not compare the throughput cost of a timeout versus duplicate ACKs.",
-        "suggested_fix": "Add: A timeout restarts slow start (cwnd=1), costing more throughput than 3 dup ACKs.",
-        "fix_anchor_line": null
+        "explanation": "The notes do not mention the receiver window (rwnd) or its role in capping the sender's window.",
+        "suggested_fix": "Add a line: '- rwnd caps cwnd: sender uses min(cwnd, rwnd)'",
+        "fix_anchor_line": 5
       },
       "placement": "worth_a_check",
       "score": 6,
@@ -708,7 +919,7 @@
         {
           "name": "absence_check",
           "passed": false,
-          "detail": "key terms appear on lines 4, 27, 29, 30"
+          "detail": "key terms appear on lines 5, 12, 14, 29, 33"
         },
         {
           "name": "fix_sanity",
@@ -721,27 +932,30 @@
       "point": {
         "id": "w0-p4",
         "window_id": 0,
-        "summary": "The lecturer defines a TCP segment as one packet's worth of data and notes the typical maximum segment size on Ethernet.",
+        "summary": "The lecturer defines a TCP segment as one packet's worth of data and notes the maximum segment size is typically around 1460 bytes on Ethernet.",
         "quote": "Before we go on, two quick terms. A segment is one TCP packet's worth of data, and the maximum segment size, the MSS, is usually around fourteen hundred and sixty bytes on Ethernet.",
         "key_terms": [
           "segment",
           "MSS",
-          "fourteen hundred and sixty"
+          "1460 bytes"
         ],
         "importance": "medium",
         "start": 98.0,
         "end": 114.8,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          1398,
+          1579
+        ]
       },
       "verdict": {
         "point_id": "w0-p4",
         "label": "covered",
         "note_lines": [
-          8,
-          5
+          8
         ],
         "notes_quote": "MSS ~ 1460 bytes on Ethernet",
-        "explanation": "The notes correctly identify MSS as ~1460 bytes and define cwnd as data in flight.",
+        "explanation": "The note correctly identifies MSS as ~1460 bytes on Ethernet.",
         "suggested_fix": null,
         "fix_anchor_line": null
       },
@@ -779,7 +993,7 @@
       "point": {
         "id": "w0-p5",
         "window_id": 0,
-        "summary": "The lecturer defines round trip time (RTT) as the duration for a segment to reach the receiver and its acknowledgement to return.",
+        "summary": "The lecturer defines round trip time (RTT) as the duration for a segment to reach the receiver and for its acknowledgement to return.",
         "quote": "The round trip time, the RTT, is how long it takes for a segment to reach the receiver and for its acknowledgement to come back. We measure the growth of the window per round trip time, because that is how the sender experiences time.",
         "key_terms": [
           "RTT",
@@ -788,7 +1002,11 @@
         "importance": "medium",
         "start": 114.8,
         "end": 132.8,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          1580,
+          1814
+        ]
       },
       "verdict": {
         "point_id": "w0-p5",
@@ -797,65 +1015,7 @@
           9
         ],
         "notes_quote": "RTT = time for a segment to get there + its ACK to come back",
-        "explanation": "The definition of RTT matches the lecture exactly.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "covered",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w0-p6",
-        "window_id": 0,
-        "summary": "The lecturer explains slow start as the initial phase where the congestion window doubles every round trip until a loss or threshold is reached.",
-        "quote": "Right, phase one is slow start. When a connection begins, the sender has no idea how much capacity the path has, so it starts small. Classically cwnd starts at one segment, and modern stacks often start at ten segments, but the idea is the same. Then, for every acknowledgement that arrives, the sender increases cwnd by one segment.",
-        "key_terms": [
-          "slow start",
-          "cwnd",
-          "one segment"
-        ],
-        "importance": "high",
-        "start": 132.8,
-        "end": 160.8,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w0-p6",
-        "label": "covered",
-        "note_lines": [
-          12,
-          13
-        ],
-        "notes_quote": "cwnd starts small: 1 segment (newer stacks use 10)",
-        "explanation": "The notes capture the starting value and the doubling mechanism implied by 'grows quickly'.",
+        "explanation": "The note correctly defines RTT as the round trip time for data and ACK.",
         "suggested_fix": null,
         "fix_anchor_line": null
       },
@@ -893,25 +1053,29 @@
       "point": {
         "id": "w0-p7",
         "window_id": 0,
-        "summary": "The lecturer describes how slow start doubles the congestion window per round trip, noting it is technically exponential growth.",
-        "quote": "Think about what that means over a round trip. If I have four segments in flight, I get four acknowledgements back, and each one adds a segment, so I end up with eight. In slow start the congestion window doubles every round trip. That is exponential growth, so the name slow start is a bit of a joke.",
+        "summary": "The lecturer describes the transition from slow start to congestion avoidance when the congestion window reaches the slow start threshold.",
+        "quote": "Slow start keeps going until one of two things happens. Either we see a loss, or cwnd reaches a threshold called the slow start threshold, ssthresh. When cwnd reaches ssthresh, slow start ends and the sender switches to the second phase.",
         "key_terms": [
-          "doubles",
-          "exponential growth"
+          "loss",
+          "ssthresh"
         ],
         "importance": "high",
-        "start": 160.8,
-        "end": 184.4,
-        "quote_score": 100.0
+        "start": 191.2,
+        "end": 207.6,
+        "quote_score": 100.0,
+        "span": [
+          2610,
+          2847
+        ]
       },
       "verdict": {
         "point_id": "w0-p7",
         "label": "covered",
         "note_lines": [
-          13
+          14
         ],
-        "notes_quote": "grows quickly at the start of a connection",
-        "explanation": "'Grows quickly' accurately reflects the exponential doubling described in the lecture.",
+        "notes_quote": "ends when cwnd reaches ssthresh (slow start threshold)",
+        "explanation": "The note correctly states that slow start ends when cwnd hits ssthresh.",
         "suggested_fix": null,
         "fix_anchor_line": null
       },
@@ -949,25 +1113,29 @@
       "point": {
         "id": "w0-p8",
         "window_id": 0,
-        "summary": "The lecturer identifies two conditions that end slow start: packet loss or reaching the slow start threshold.",
-        "quote": "Slow start keeps going until one of two things happens. Either we see a loss, or cwnd reaches a threshold called the slow start threshold, ssthresh.",
+        "summary": "The lecturer defines congestion avoidance as a phase where the window grows linearly by adding one segment per round trip instead of doubling.",
+        "quote": "Phase two is congestion avoidance. Above the threshold we are probably close to the capacity of the path, so we stop doubling and we probe carefully. In congestion avoidance the sender adds one segment to cwnd per round trip, not per acknowledgement. So the window grows in a straight line instead of exponentially.",
         "key_terms": [
-          "loss",
-          "ssthresh"
+          "congestion avoidance",
+          "additive increase"
         ],
         "importance": "high",
-        "start": 191.2,
-        "end": 201.6,
-        "quote_score": 100.0
+        "start": 207.6,
+        "end": 228.8,
+        "quote_score": 100.0,
+        "span": [
+          2848,
+          3163
+        ]
       },
       "verdict": {
         "point_id": "w0-p8",
         "label": "covered",
         "note_lines": [
-          14
+          17
         ],
-        "notes_quote": "ends when cwnd reaches ssthresh (slow start threshold)",
-        "explanation": "The notes correctly identify the two termination conditions: reaching ssthresh or loss.",
+        "notes_quote": "above ssthresh: +1 segment per RTT (additive increase), linear growth",
+        "explanation": "The note correctly describes the additive increase phase of congestion avoidance.",
         "suggested_fix": null,
         "fix_anchor_line": null
       },
@@ -1005,137 +1173,31 @@
       "point": {
         "id": "w0-p9",
         "window_id": 0,
-        "summary": "The lecturer introduces congestion avoidance as the second phase where the sender probes carefully near path capacity.",
-        "quote": "When cwnd reaches ssthresh, slow start ends and the sender switches to the second phase. Phase two is congestion avoidance. Above the threshold we are probably close to the capacity of the path, so we stop doubling and we probe carefully.",
+        "summary": "The lecturer introduces AIMD as the scheme combining additive increase during congestion avoidance and multiplicative decrease upon loss.",
+        "quote": "This is the additive increase part of a scheme we call AIMD, which stands for additive increase, multiplicative decrease.",
         "key_terms": [
-          "congestion avoidance",
-          "ssthresh"
+          "AIMD",
+          "additive increase",
+          "multiplicative decrease"
         ],
         "importance": "high",
-        "start": 201.6,
-        "end": 218.0,
-        "quote_score": 100.0
+        "start": 228.8,
+        "end": 236.8,
+        "quote_score": 100.0,
+        "span": [
+          3164,
+          3285
+        ]
       },
       "verdict": {
         "point_id": "w0-p9",
         "label": "covered",
         "note_lines": [
-          17
-        ],
-        "notes_quote": "above ssthresh: +1 segment per RTT (additive increase), linear growth",
-        "explanation": "The notes correctly describe the transition to congestion avoidance and the additive increase.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "covered",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w0-p10",
-        "window_id": 0,
-        "summary": "The lecturer explains that in congestion avoidance, the sender adds one segment per round trip rather than per acknowledgement.",
-        "quote": "In congestion avoidance the sender adds one segment to cwnd per round trip, not per acknowledgement. So the window grows in a straight line instead of exponentially.",
-        "key_terms": [
-          "one segment",
-          "straight line"
-        ],
-        "importance": "high",
-        "start": 218.0,
-        "end": 228.8,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w0-p10",
-        "label": "covered",
-        "note_lines": [
-          17
-        ],
-        "notes_quote": "+1 segment per RTT (additive increase), linear growth",
-        "explanation": "The notes explicitly state the additive increase rate and linear growth.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "covered",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w0-p11",
-        "window_id": 0,
-        "summary": "The lecturer defines AIMD as the scheme combining additive increase and multiplicative decrease.",
-        "quote": "This is the additive increase part of a scheme we call AIMD, which stands for additive increase, multiplicative decrease.",
-        "key_terms": [
-          "AIMD",
-          "additive increase"
-        ],
-        "importance": "high",
-        "start": 228.8,
-        "end": 236.8,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w0-p11",
-        "label": "covered",
-        "note_lines": [
+          17,
           18
         ],
-        "notes_quote": "on loss: cut the window in half (multiplicative decrease)",
-        "explanation": "The notes correctly define AIMD as additive increase and multiplicative decrease.",
+        "notes_quote": "+1 segment per RTT (additive increase), linear growth",
+        "explanation": "The notes capture the additive increase and multiplicative decrease components of AIMD.",
         "suggested_fix": null,
         "fix_anchor_line": null
       },
@@ -1183,7 +1245,11 @@
         "importance": "high",
         "start": 236.8,
         "end": 245.2,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          3286,
+          3406
+        ]
       },
       "verdict": {
         "point_id": "w1-p4",
@@ -1192,7 +1258,68 @@
           18
         ],
         "notes_quote": "on loss: cut the window in half (multiplicative decrease)",
-        "explanation": "The notes correctly link multiplicative decrease to loss detection.",
+        "explanation": "The note correctly identifies that multiplicative decrease happens on loss.",
+        "suggested_fix": null,
+        "fix_anchor_line": null
+      },
+      "placement": "covered",
+      "score": 0,
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "point": {
+        "id": "w1-p5",
+        "window_id": 1,
+        "summary": "Plotting cwnd over time in this phase produces a saw tooth shape.",
+        "quote": "If you plot cwnd over time in this phase, you get the famous saw tooth. The window climbs slowly, one segment per round trip, then drops sharply, then climbs again.",
+        "key_terms": [
+          "saw tooth",
+          "cwnd",
+          "climbs slowly"
+        ],
+        "importance": "medium",
+        "start": 245.2,
+        "end": 258.4,
+        "quote_score": 100.0,
+        "span": [
+          3407,
+          3571
+        ]
+      },
+      "verdict": {
+        "point_id": "w1-p5",
+        "label": "covered",
+        "note_lines": [
+          19
+        ],
+        "notes_quote": "saw tooth graph",
+        "explanation": "The note mentions the saw tooth shape characteristic of the cwnd plot.",
         "suggested_fix": null,
         "fix_anchor_line": null
       },
@@ -1241,7 +1368,11 @@
         "importance": "high",
         "start": 251.2,
         "end": 270.4,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          3572,
+          3770
+        ]
       },
       "verdict": {
         "point_id": "w1-p6",
@@ -1250,7 +1381,7 @@
           20
         ],
         "notes_quote": "AIMD -> fair share of the bottleneck",
-        "explanation": "The notes explicitly state that AIMD leads to a fair share.",
+        "explanation": "The note correctly links AIMD to achieving a fair share of bandwidth.",
         "suggested_fix": null,
         "fix_anchor_line": null
       },
@@ -1288,7 +1419,7 @@
       "point": {
         "id": "w1-p8",
         "window_id": 1,
-        "summary": "An example shows ssthresh at 16 and cwnd starting at 1 during slow start.",
+        "summary": "An example shows ssthresh at 16 and cwnd starting at 1 in slow start.",
         "quote": "Let me walk through a quick example with numbers, because this is exactly the kind of question you will get. Say ssthresh is sixteen segments and cwnd starts at one.",
         "key_terms": [
           "ssthresh",
@@ -1298,7 +1429,11 @@
         "importance": "medium",
         "start": 282.8,
         "end": 294.8,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          3949,
+          4114
+        ]
       },
       "verdict": {
         "point_id": "w1-p8",
@@ -1307,7 +1442,7 @@
           23
         ],
         "notes_quote": "ssthresh 16: 1, 2, 4, 8, 16 then 17, 18, 19, 20",
-        "explanation": "The notes provide the exact numerical sequence described in the lecture.",
+        "explanation": "The note provides the exact numerical example of slow start doubling until ssthresh.",
         "suggested_fix": null,
         "fix_anchor_line": null
       },
@@ -1354,7 +1489,11 @@
         "importance": "medium",
         "start": 294.8,
         "end": 311.6,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          4115,
+          4360
+        ]
       },
       "verdict": {
         "point_id": "w1-p9",
@@ -1363,7 +1502,7 @@
           23
         ],
         "notes_quote": "1, 2, 4, 8, 16 then 17, 18, 19, 20",
-        "explanation": "The sequence accurately reflects the doubling in slow start and linear growth after.",
+        "explanation": "The note correctly illustrates the transition from slow start to congestion avoidance.",
         "suggested_fix": null,
         "fix_anchor_line": null
       },
@@ -1411,7 +1550,11 @@
         "importance": "high",
         "start": 311.6,
         "end": 326.8,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          4361,
+          4591
+        ]
       },
       "verdict": {
         "point_id": "w1-p10",
@@ -1420,7 +1563,7 @@
           24
         ],
         "notes_quote": "loss at 20 -> ssthresh = 10",
-        "explanation": "The notes correctly show the effect of loss (multiplicative decrease) on cwnd and ssthresh.",
+        "explanation": "The note correctly shows the effect of a loss event on ssthresh and cwnd.",
         "suggested_fix": null,
         "fix_anchor_line": null
       },
@@ -1456,24 +1599,610 @@
     },
     {
       "point": {
-        "id": "w1-p17",
+        "id": "w1-p12",
         "window_id": 1,
-        "summary": "Duplicate ACKs indicate data is flowing and the network is congested but not broken.",
-        "quote": "And notice what the duplicates tell us, which is that data is still flowing. Later segments are getting through, so the network is congested but not broken. That is why the reaction is mild.",
+        "summary": "A timeout costs more throughput than three duplicate ACKs because it restarts slow start.",
+        "quote": "So the same loss costs a lot more throughput when it shows up as a timeout. That is the whole reason fast retransmit exists.",
         "key_terms": [
-          "data",
-          "flowing",
-          "congested"
+          "timeout",
+          "fast retransmit",
+          "throughput"
+        ],
+        "importance": "high",
+        "start": 346.8,
+        "end": 357.2,
+        "quote_score": 100.0,
+        "span": [
+          4863,
+          4987
+        ]
+      },
+      "verdict": {
+        "point_id": "w1-p12",
+        "label": "covered",
+        "note_lines": [
+          29
+        ],
+        "notes_quote": "timeout -> cwnd halves",
+        "explanation": "The note correctly distinguishes the penalty of a timeout (halving) versus fast retransmit.",
+        "suggested_fix": null,
+        "fix_anchor_line": null
+      },
+      "placement": "covered",
+      "score": 0,
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "point": {
+        "id": "w1-p13",
+        "window_id": 1,
+        "summary": "There are two signals for loss: duplicate acknowledgements and a timeout.",
+        "quote": "So how does the sender actually notice that a segment was lost? There are two signals, and they lead to very different reactions, so this part is important. The first signal is duplicate acknowledgements. The second signal is a timeout.",
+        "key_terms": [
+          "duplicate acknowledgements",
+          "timeout"
+        ],
+        "importance": "high",
+        "start": 357.2,
+        "end": 373.2,
+        "quote_score": 100.0,
+        "span": [
+          4988,
+          5224
+        ]
+      },
+      "verdict": {
+        "point_id": "w1-p13",
+        "label": "covered",
+        "note_lines": [
+          27
+        ],
+        "notes_quote": "2 signals: duplicate ACKs and timeouts",
+        "explanation": "The note correctly lists the two signals for detecting loss.",
+        "suggested_fix": null,
+        "fix_anchor_line": null
+      },
+      "placement": "covered",
+      "score": 0,
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "point": {
+        "id": "w1-p14",
+        "window_id": 1,
+        "summary": "TCP acknowledgements are cumulative and ask for the next byte waiting for.",
+        "quote": "Let's take them one at a time. Duplicate acknowledgements first. TCP acknowledgements are cumulative, which means the receiver always acknowledges the next byte it is waiting for.",
+        "key_terms": [
+          "cumulative",
+          "acknowledgements"
         ],
         "importance": "medium",
-        "start": 427.2,
-        "end": 442.0,
-        "quote_score": 100.0
+        "start": 373.2,
+        "end": 384.0,
+        "quote_score": 100.0,
+        "span": [
+          5225,
+          5404
+        ]
       },
-      "verdict": null,
-      "placement": "unchecked",
+      "verdict": {
+        "point_id": "w1-p14",
+        "label": "covered",
+        "note_lines": [
+          28
+        ],
+        "notes_quote": "ACKs are cumulative: receiver keeps asking for the missing segment",
+        "explanation": "The note correctly explains that cumulative ACKs allow detection of lost segments via duplicates.",
+        "suggested_fix": null,
+        "fix_anchor_line": null
+      },
+      "placement": "covered",
       "score": 0,
-      "checks": []
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "point": {
+        "id": "w2-p1",
+        "window_id": 2,
+        "summary": "Upon receiving three duplicate ACKs, the sender sets ssthresh to half the current window and cwnd to that new threshold.",
+        "quote": "With fast recovery, the sender sets ssthresh to half of the current window, sets cwnd to that new threshold, and carries on in congestion avoidance.",
+        "key_terms": [
+          "fast recovery",
+          "ssthresh",
+          "cwnd",
+          "congestion avoidance"
+        ],
+        "importance": "high",
+        "start": 442.0,
+        "end": 452.0,
+        "quote_score": 100.0,
+        "span": [
+          6218,
+          6366
+        ]
+      },
+      "verdict": {
+        "point_id": "w2-p1",
+        "label": "covered",
+        "note_lines": [
+          33
+        ],
+        "notes_quote": "L33: - ssthresh = cwnd / 2, cwnd = ssthresh, stay in congestion avoidance (no slow start)",
+        "explanation": "The note accurately describes setting ssthresh to half the window and continuing in congestion avoidance.",
+        "suggested_fix": null,
+        "fix_anchor_line": null
+      },
+      "placement": "covered",
+      "score": 0,
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "point": {
+        "id": "w2-p2",
+        "window_id": 2,
+        "summary": "After three duplicate ACKs, the sender does not return to slow start but continues in congestion avoidance.",
+        "quote": "It does not go back to slow start.",
+        "key_terms": [
+          "slow start",
+          "congestion avoidance"
+        ],
+        "importance": "medium",
+        "start": 452.0,
+        "end": 457.6,
+        "quote_score": 100.0,
+        "span": [
+          6367,
+          6401
+        ]
+      },
+      "verdict": {
+        "point_id": "w2-p2",
+        "label": "covered",
+        "note_lines": [
+          33
+        ],
+        "notes_quote": "L33: - ssthresh = cwnd / 2, cwnd = ssthresh, stay in congestion avoidance (no slow start)",
+        "explanation": "The note explicitly states there is no slow start after three duplicate ACKs.",
+        "suggested_fix": null,
+        "fix_anchor_line": null
+      },
+      "placement": "covered",
+      "score": 0,
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "point": {
+        "id": "w2-p3",
+        "window_id": 2,
+        "summary": "A timeout occurs when the retransmission timer for an unacknowledged segment expires before an acknowledgement arrives.",
+        "quote": "The sender keeps a retransmission timer for the oldest unacknowledged segment. If that timer expires before any acknowledgement arrives, something bad has happened.",
+        "key_terms": [
+          "timeout",
+          "retransmission timer",
+          "oldest unacknowledged segment"
+        ],
+        "importance": "high",
+        "start": 457.6,
+        "end": 466.8,
+        "quote_score": 100.0,
+        "span": [
+          6438,
+          6602
+        ]
+      },
+      "verdict": {
+        "point_id": "w2-p3",
+        "label": "covered",
+        "note_lines": [
+          29
+        ],
+        "notes_quote": "L29: - timeout -> cwnd halves",
+        "explanation": "The note defines a timeout as the expiration of the retransmission timer, consistent with the lecture.",
+        "suggested_fix": null,
+        "fix_anchor_line": null
+      },
+      "placement": "covered",
+      "score": 0,
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "point": {
+        "id": "w2-p4",
+        "window_id": 2,
+        "summary": "A timeout reaction is stronger than three duplicate ACKs because it implies a stalled or badly overloaded network.",
+        "quote": "Nothing is getting through, so the reaction is much stronger.",
+        "key_terms": [
+          "timeout",
+          "stalled",
+          "overloaded"
+        ],
+        "importance": "medium",
+        "start": 472.0,
+        "end": 476.0,
+        "quote_score": 100.0,
+        "span": [
+          6672,
+          6733
+        ]
+      },
+      "verdict": {
+        "point_id": "w2-p4",
+        "label": "covered",
+        "note_lines": [
+          18
+        ],
+        "notes_quote": "L18: - on loss: cut the window in half (multiplicative decrease)",
+        "explanation": "The note implies a stronger reaction for timeouts by contrasting it with AIMD's multiplicative decrease, which applies to duplicate ACKs.",
+        "suggested_fix": null,
+        "fix_anchor_line": null
+      },
+      "placement": "covered",
+      "score": 0,
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "point": {
+        "id": "w2-p8",
+        "window_id": 2,
+        "summary": "The timer value is doubled after each timeout, a process called exponential backoff.",
+        "quote": "The timer value itself is also doubled after each timeout, which is called exponential backoff, so a sender that keeps timing out waits longer and longer before it tries again.",
+        "key_terms": [
+          "timer",
+          "exponential backoff"
+        ],
+        "importance": "high",
+        "start": 514.0,
+        "end": 526.0,
+        "quote_score": 100.0,
+        "span": [
+          7240,
+          7416
+        ]
+      },
+      "verdict": {
+        "point_id": "w2-p8",
+        "label": "covered",
+        "note_lines": [
+          30
+        ],
+        "notes_quote": "L30: - timer doubles after every timeout (exponential backoff)",
+        "explanation": "The note accurately describes the exponential backoff mechanism.",
+        "suggested_fix": null,
+        "fix_anchor_line": null
+      },
+      "placement": "covered",
+      "score": 0,
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "point": {
+        "id": "w2-p9",
+        "window_id": 2,
+        "summary": "TCP congestion control starts with slow start, moves to congestion avoidance at ssthresh, and handles losses via fast recovery or timeout.",
+        "quote": "A connection starts in slow start, with the window doubling every round trip. When it reaches ssthresh, it moves to congestion avoidance and grows by one segment per round trip.",
+        "key_terms": [
+          "slow start",
+          "ssthresh",
+          "congestion avoidance"
+        ],
+        "importance": "high",
+        "start": 530.0,
+        "end": 542.0,
+        "quote_score": 100.0,
+        "span": [
+          7456,
+          7633
+        ]
+      },
+      "verdict": {
+        "point_id": "w2-p9",
+        "label": "covered",
+        "note_lines": [
+          13,
+          17
+        ],
+        "notes_quote": "L13: - grows quickly at the start of a connection; L17: - above ssthresh: +1 segment per RTT (additive increase), linear growth",
+        "explanation": "The notes correctly describe slow start doubling and congestion avoidance adding one segment per RTT.",
+        "suggested_fix": null,
+        "fix_anchor_line": null
+      },
+      "placement": "covered",
+      "score": 0,
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "point": {
+        "id": "w2-p12",
+        "window_id": 2,
+        "summary": "Understanding TCP congestion control requires drawing a saw tooth diagram and explaining each drop.",
+        "quote": "If you can draw the saw tooth and explain each of those drops, you understand TCP congestion control.",
+        "key_terms": [
+          "saw tooth",
+          "drops"
+        ],
+        "importance": "medium",
+        "start": 569.6,
+        "end": 576.8,
+        "quote_score": 100.0,
+        "span": [
+          8008,
+          8109
+        ]
+      },
+      "verdict": {
+        "point_id": "w2-p12",
+        "label": "covered",
+        "note_lines": [
+          4
+        ],
+        "notes_quote": "L4: - sender too fast -> router buffers overflow -> drops -> throughput collapses (happened in the 80s)",
+        "explanation": "The note mentions drops leading to collapse, which implies the need to visualize the saw-tooth pattern of these events.",
+        "suggested_fix": null,
+        "fix_anchor_line": null
+      },
+      "placement": "covered",
+      "score": 0,
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
     },
     {
       "point": {
@@ -1490,7 +2219,11 @@
         "importance": "high",
         "start": 34.0,
         "end": 50.4,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          430,
+          659
+        ]
       },
       "verdict": {
         "point_id": "w0-p0",
@@ -1533,133 +2266,87 @@
     },
     {
       "point": {
-        "id": "w1-p13",
-        "window_id": 1,
-        "summary": "There are two signals for loss: duplicate acknowledgements and a timeout.",
-        "quote": "So how does the sender actually notice that a segment was lost? There are two signals, and they lead to very different reactions, so this part is important. The first signal is duplicate acknowledgements. The second signal is a timeout.",
-        "key_terms": [
-          "duplicate acknowledgements",
-          "timeout"
-        ],
-        "importance": "high",
-        "start": 357.2,
-        "end": 373.2,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w1-p13",
-        "label": "covered",
-        "note_lines": [],
-        "notes_quote": null,
-        "explanation": "The notes correctly identify the two signals (duplicate ACKs and timeouts) without missing key details.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "dropped",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": false,
-          "detail": "no valid note line cited"
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w1-p14",
-        "window_id": 1,
-        "summary": "TCP acknowledgements are cumulative and ask for the next byte waiting for.",
-        "quote": "TCP acknowledgements are cumulative, which means the receiver always acknowledges the next byte it is waiting for. So if segment five is lost but segments six, seven and eight arrive, the receiver keeps sending the same acknowledgement, the one that asks for segment five, again and again.",
-        "key_terms": [
-          "cumulative",
-          "acknowledgements"
-        ],
-        "importance": "medium",
-        "start": 377.2,
-        "end": 396.0,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w1-p14",
-        "label": "covered",
-        "note_lines": [],
-        "notes_quote": null,
-        "explanation": "The notes correctly state that ACKs are cumulative and ask for the next byte waiting for.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "dropped",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": false,
-          "detail": "no valid note line cited"
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
         "id": "w1-p15",
         "window_id": 1,
-        "summary": "Repeated acknowledgements for a lost segment are called duplicate ACKs.",
-        "quote": "Those repeated acknowledgements are called duplicate ACKs. Three duplicate ACKs trigger a fast retransmit. The sender does not wait for a timer. As soon as it sees the third duplicate acknowledgement, it resends the missing segment right away.",
+        "summary": "If segment five is lost but later segments arrive, the receiver sends duplicate ACKs.",
+        "quote": "So if segment five is lost but segments six, seven and eight arrive, the receiver keeps sending the same acknowledgement, the one that asks for segment five, again and again. Those repeated acknowledgements are called duplicate ACKs.",
         "key_terms": [
           "duplicate ACKs",
-          "fast retransmit"
+          "segment five"
         ],
-        "importance": "high",
-        "start": 396.0,
-        "end": 412.0,
-        "quote_score": 100.0
+        "importance": "medium",
+        "start": 384.0,
+        "end": 401.6,
+        "quote_score": 100.0,
+        "span": [
+          5405,
+          5638
+        ]
       },
       "verdict": {
         "point_id": "w1-p15",
         "label": "covered",
         "note_lines": [],
         "notes_quote": null,
-        "explanation": "The notes correctly identify repeated ACKs as duplicate ACKs and link them to fast retransmit.",
+        "explanation": "The lecture notes describe the mechanism of duplicate ACKs correctly without contradicting the quote.",
+        "suggested_fix": null,
+        "fix_anchor_line": null
+      },
+      "placement": "dropped",
+      "score": 0,
+      "checks": [
+        {
+          "name": "lines_exist",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "evidence_present",
+          "passed": false,
+          "detail": "no valid note line cited"
+        },
+        {
+          "name": "notes_quote_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "absence_check",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "fix_sanity",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "point": {
+        "id": "w1-p16",
+        "window_id": 1,
+        "summary": "Three duplicate ACKs signal a real loss because one or two might just be reordering.",
+        "quote": "Why three and not one? Because packets can be reordered in the network, and one or two duplicates might just mean that a segment took a different path. Three is the agreed signal that it is really gone.",
+        "key_terms": [
+          "three",
+          "reordered"
+        ],
+        "importance": "high",
+        "start": 412.0,
+        "end": 427.2,
+        "quote_score": 100.0,
+        "span": [
+          5824,
+          6026
+        ]
+      },
+      "verdict": {
+        "point_id": "w1-p16",
+        "label": "covered",
+        "note_lines": [],
+        "notes_quote": null,
+        "explanation": "The notes state that three duplicate ACKs signal a real loss, consistent with the lecture.",
         "suggested_fix": null,
         "fix_anchor_line": null
       },
@@ -1697,524 +2384,29 @@
       "point": {
         "id": "w2-p0",
         "window_id": 2,
-        "summary": "Three duplicate ACKs indicate a single packet loss in a working network.",
-        "quote": "Three is the agreed signal that it is really gone.",
+        "summary": "Three duplicate ACKs indicate a single packet loss in a congested but working network.",
+        "quote": "Three is the agreed signal that it is really gone. And notice what the duplicates tell us, which is that data is still flowing.",
         "key_terms": [
-          "duplicate ACKs",
-          "single loss",
-          "working network"
+          "duplicates",
+          "three",
+          "congested",
+          "not broken"
         ],
         "importance": "high",
         "start": 423.2,
-        "end": 427.2,
-        "quote_score": 100.0
+        "end": 432.8,
+        "quote_score": 100.0,
+        "span": [
+          5976,
+          6103
+        ]
       },
       "verdict": {
         "point_id": "w2-p0",
         "label": "covered",
         "note_lines": [],
         "notes_quote": null,
-        "explanation": "The notes correctly state that three duplicate ACKs indicate a single packet loss.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "dropped",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": false,
-          "detail": "no valid note line cited"
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w2-p2",
-        "window_id": 2,
-        "summary": "On three duplicate ACKs, the sender sets ssthresh to half the current window and cwnd to that new threshold.",
-        "quote": "With fast recovery, the sender sets ssthresh to half of the current window, sets cwnd to that new threshold, and carries on in congestion avoidance.",
-        "key_terms": [
-          "fast recovery",
-          "ssthresh",
-          "half",
-          "cwnd",
-          "congestion avoidance"
-        ],
-        "importance": "high",
-        "start": 442.0,
-        "end": 452.0,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w2-p2",
-        "label": "covered",
-        "note_lines": [],
-        "notes_quote": null,
-        "explanation": "The notes correctly describe the Fast Recovery action: setting ssthresh to half cwnd and keeping cwnd at that new threshold.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "dropped",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": false,
-          "detail": "no valid note line cited"
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w2-p3",
-        "window_id": 2,
-        "summary": "A timeout occurs when the retransmission timer for an unacknowledged segment expires.",
-        "quote": "The sender keeps a retransmission timer for the oldest unacknowledged segment. If that timer expires before any acknowledgement arrives, something bad has happened.",
-        "key_terms": [
-          "timeout",
-          "retransmission timer",
-          "oldest unacknowledged segment"
-        ],
-        "importance": "high",
-        "start": 457.6,
-        "end": 466.8,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w2-p3",
-        "label": "covered",
-        "note_lines": [],
-        "notes_quote": null,
-        "explanation": "The notes correctly define a timeout as the expiration of the retransmission timer.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "dropped",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": false,
-          "detail": "no valid note line cited"
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w2-p4",
-        "window_id": 2,
-        "summary": "A timeout indicates a severe problem like a burst loss or bad path overload.",
-        "quote": "Maybe a whole burst was lost, or maybe the path is badly overloaded. Nothing is getting through, so the reaction is much stronger.",
-        "key_terms": [
-          "burst lost",
-          "badly overloaded",
-          "reaction strong"
-        ],
-        "importance": "medium",
-        "start": 466.8,
-        "end": 476.0,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w2-p4",
-        "label": "covered",
-        "note_lines": [],
-        "notes_quote": null,
-        "explanation": "The notes correctly characterize a timeout as indicating severe problems like burst loss.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "dropped",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": false,
-          "detail": "no valid note line cited"
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w2-p6",
-        "window_id": 2,
-        "summary": "A timeout resets the window to one segment rather than halving it.",
-        "quote": "Let me say that again, because every year people get it wrong on the exam. A timeout does not halve the window. A timeout resets the window to one segment.",
-        "key_terms": [
-          "exam",
-          "halve",
-          "reset",
-          "one segment"
-        ],
-        "importance": "high",
-        "start": 486.0,
-        "end": 498.0,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w2-p6",
-        "label": "covered",
-        "note_lines": [],
-        "notes_quote": null,
-        "explanation": "The notes correctly state that a timeout resets the window to one segment.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "dropped",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": false,
-          "detail": "no valid note line cited"
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w2-p7",
-        "window_id": 2,
-        "summary": "After a timeout, the sender uses slow start to double cwnd each round trip until reaching ssthresh.",
-        "quote": "After a timeout the sender ramps up again with slow start, doubling each round trip, until it reaches the new lower threshold, and then it switches back to additive increase.",
-        "key_terms": [
-          "slow start",
-          "doubling",
-          "round trip",
-          "additive increase"
-        ],
-        "importance": "high",
-        "start": 502.0,
-        "end": 514.0,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w2-p7",
-        "label": "covered",
-        "note_lines": [],
-        "notes_quote": null,
-        "explanation": "The notes correctly state that after a timeout, the sender uses slow start.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "dropped",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": false,
-          "detail": "no valid note line cited"
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w2-p8",
-        "window_id": 2,
-        "summary": "The timer value is doubled after each timeout in a process called exponential backoff.",
-        "quote": "The timer value itself is also doubled after each timeout, which is called exponential backoff, so a sender that keeps timing out waits longer and longer before it tries again.",
-        "key_terms": [
-          "timer value",
-          "exponential backoff",
-          "waits longer"
-        ],
-        "importance": "medium",
-        "start": 514.0,
-        "end": 526.0,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w2-p8",
-        "label": "covered",
-        "note_lines": [],
-        "notes_quote": null,
-        "explanation": "The notes correctly describe exponential backoff as doubling the timer value.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "dropped",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": false,
-          "detail": "no valid note line cited"
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w2-p9",
-        "window_id": 2,
-        "summary": "TCP starts in slow start with cwnd doubling until reaching ssthresh, then moves to congestion avoidance.",
-        "quote": "A connection starts in slow start, with the window doubling every round trip. When it reaches ssthresh, it moves to congestion avoidance and grows by one segment per round trip.",
-        "key_terms": [
-          "slow start",
-          "doubling",
-          "ssthresh",
-          "congestion avoidance"
-        ],
-        "importance": "high",
-        "start": 530.0,
-        "end": 542.0,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w2-p9",
-        "label": "covered",
-        "note_lines": [],
-        "notes_quote": null,
-        "explanation": "The notes correctly describe the transition from slow start (doubling) to congestion avoidance (additive increase).",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "dropped",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": false,
-          "detail": "no valid note line cited"
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w2-p11",
-        "window_id": 2,
-        "summary": "Three duplicate ACKs trigger fast recovery: retransmit immediately, halve the window, then continue.",
-        "quote": "Three duplicate ACKs mean a single loss in a working network, so you retransmit at once, halve the window and keep going.",
-        "key_terms": [
-          "retransmit",
-          "halve",
-          "keep going"
-        ],
-        "importance": "high",
-        "start": 542.0,
-        "end": 550.8,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w2-p11",
-        "label": "covered",
-        "note_lines": [],
-        "notes_quote": null,
-        "explanation": "The notes correctly summarize the Fast Recovery steps: immediate retransmit, halving the window, and continuing.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "dropped",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": false,
-          "detail": "no valid note line cited"
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w2-p12",
-        "window_id": 2,
-        "summary": "A timeout triggers slow start: drop to one segment, ramp up with doubling, then switch to additive increase.",
-        "quote": "A timeout means the network has stalled, so the window drops to one segment and slow start begins again.",
-        "key_terms": [
-          "stalled",
-          "drops",
-          "slow start"
-        ],
-        "importance": "high",
-        "start": 550.8,
-        "end": 558.8,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w2-p12",
-        "label": "covered",
-        "note_lines": [],
-        "notes_quote": null,
-        "explanation": "The notes correctly summarize the Timeout reaction: drop to one segment and start slow start.",
+        "explanation": "The notes correctly identify three duplicate ACKs as the signal for loss in a congested network.",
         "suggested_fix": null,
         "fix_anchor_line": null
       },
@@ -2252,135 +2444,29 @@
       "point": {
         "id": "w2-p13",
         "window_id": 2,
-        "summary": "The receiver window (rwnd) caps the sender's in-flight data using the smaller of cwnd and rwnd.",
-        "quote": "And through all of this, the receiver window caps what the sender may have in flight, because the sender always uses the smaller of cwnd and rwnd.",
-        "key_terms": [
-          "receiver window",
-          "rwnd",
-          "cwnd",
-          "smaller"
-        ],
-        "importance": "medium",
-        "start": 558.8,
-        "end": 569.6,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w2-p13",
-        "label": "covered",
-        "note_lines": [],
-        "notes_quote": null,
-        "explanation": "The notes correctly state that the receiver window (rwnd) caps the sender's in-flight data.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "dropped",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": false,
-          "detail": "no valid note line cited"
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w2-p14",
-        "window_id": 2,
-        "summary": "Understanding TCP congestion control requires drawing a saw tooth graph and explaining each drop.",
-        "quote": "If you can draw the saw tooth and explain each of those drops, you understand TCP congestion control.",
-        "key_terms": [
-          "saw tooth",
-          "drops",
-          "TCP congestion control"
-        ],
-        "importance": "medium",
-        "start": 569.6,
-        "end": 576.8,
-        "quote_score": 100.0
-      },
-      "verdict": {
-        "point_id": "w2-p14",
-        "label": "covered",
-        "note_lines": [],
-        "notes_quote": null,
-        "explanation": "The notes correctly mention the saw tooth graph and the drops.",
-        "suggested_fix": null,
-        "fix_anchor_line": null
-      },
-      "placement": "dropped",
-      "score": 0,
-      "checks": [
-        {
-          "name": "lines_exist",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "evidence_present",
-          "passed": false,
-          "detail": "no valid note line cited"
-        },
-        {
-          "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "absence_check",
-          "passed": true,
-          "detail": ""
-        },
-        {
-          "name": "fix_sanity",
-          "passed": true,
-          "detail": ""
-        }
-      ]
-    },
-    {
-      "point": {
-        "id": "w2-p15",
-        "window_id": 2,
-        "summary": "Newer algorithms like CUBIC and BBR change window growth but keep basic ideas.",
+        "summary": "Newer algorithms like CUBIC and BBR change how the window grows but keep the same basic ideas.",
         "quote": "Next week we will look at newer algorithms like CUBIC and BBR, which change how the window grows but keep the same basic ideas.",
         "key_terms": [
           "CUBIC",
-          "BBR",
-          "window grows"
+          "BBR"
         ],
         "importance": "low",
         "start": 576.8,
         "end": 586.4,
-        "quote_score": 100.0
+        "quote_score": 100.0,
+        "span": [
+          8110,
+          8237
+        ]
       },
       "verdict": {
-        "point_id": "w2-p15",
+        "point_id": "w2-p13",
         "label": "covered",
-        "note_lines": [],
-        "notes_quote": null,
-        "explanation": "The notes correctly mention CUBIC and BBR as newer algorithms.",
+        "note_lines": [
+          35
+        ],
+        "notes_quote": "L35: - CUBIC, BBR",
+        "explanation": "The note lists CUBIC and BBR as upcoming topics, consistent with the teaching point.",
         "suggested_fix": null,
         "fix_anchor_line": null
       },
@@ -2394,13 +2480,13 @@
         },
         {
           "name": "evidence_present",
-          "passed": false,
-          "detail": "no valid note line cited"
+          "passed": true,
+          "detail": ""
         },
         {
           "name": "notes_quote_matches",
-          "passed": true,
-          "detail": ""
+          "passed": false,
+          "detail": "quote not found in the cited lines"
         },
         {
           "name": "absence_check",
@@ -2416,23 +2502,25 @@
     }
   ],
   "stats": {
-    "points_extracted": 46,
-    "points_kept": 38,
-    "duplicates_removed": 8,
+    "points_extracted": 42,
+    "points_kept": 36,
+    "duplicates_removed": 5,
     "dropped": {
-      "no_evidence": 17
+      "quote_not_found": 1,
+      "no_evidence": 4,
+      "notes_quote_mismatch": 1
     },
     "labels": {
-      "conflict": 1,
+      "conflict": 4,
       "missed": 5,
       "partial": 1,
-      "covered": 13
+      "covered": 21
     },
-    "unjudged": [
-      "w1-p17"
-    ],
+    "unjudged": [],
     "failed_windows": [],
     "failed_batches": [],
-    "failed_ranges": []
+    "failed_ranges": [],
+    "prompt_tokens": 6716,
+    "output_tokens": 8466
   }
 }

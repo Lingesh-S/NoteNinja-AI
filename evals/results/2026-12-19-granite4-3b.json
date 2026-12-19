@@ -1,0 +1,295 @@
+{
+  "model": "granite4:3b",
+  "digest": "89962fcc75239ac434cdebceb6b7e0669397f92eaef9c487774b718bc36a3e5f",
+  "date": "2026-12-19",
+  "dataset": "v0",
+  "seeds": [
+    1
+  ],
+  "cases": [
+    {
+      "lecture_id": "b-tree-indexes",
+      "variant": "reference",
+      "seed": 1,
+      "true_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_negatives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "wrong_kind": 0,
+      "cold": true,
+      "error": null,
+      "seconds": 153.54,
+      "lecture_minutes": 10.03,
+      "prompt_tokens": 6749,
+      "output_tokens": 5410
+    },
+    {
+      "lecture_id": "b-tree-indexes",
+      "variant": "errors",
+      "seed": 1,
+      "true_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_negatives": {
+        "missed": 0,
+        "conflict": 3
+      },
+      "wrong_kind": 0,
+      "cold": false,
+      "error": null,
+      "seconds": 67.18,
+      "lecture_minutes": 10.03,
+      "prompt_tokens": 4243,
+      "output_tokens": 3914
+    },
+    {
+      "lecture_id": "b-tree-indexes",
+      "variant": "omissions",
+      "seed": 1,
+      "true_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_negatives": {
+        "missed": 4,
+        "conflict": 0
+      },
+      "wrong_kind": 0,
+      "cold": false,
+      "error": null,
+      "seconds": 134.0,
+      "lecture_minutes": 10.03,
+      "prompt_tokens": 4013,
+      "output_tokens": 6971
+    },
+    {
+      "lecture_id": "cpu-scheduling",
+      "variant": "reference",
+      "seed": 1,
+      "true_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_negatives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "wrong_kind": 0,
+      "cold": true,
+      "error": null,
+      "seconds": 68.82,
+      "lecture_minutes": 10.35,
+      "prompt_tokens": 5479,
+      "output_tokens": 4120
+    },
+    {
+      "lecture_id": "cpu-scheduling",
+      "variant": "errors",
+      "seed": 1,
+      "true_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_negatives": {
+        "missed": 0,
+        "conflict": 3
+      },
+      "wrong_kind": 0,
+      "cold": false,
+      "error": null,
+      "seconds": 33.16,
+      "lecture_minutes": 10.35,
+      "prompt_tokens": 2887,
+      "output_tokens": 1873
+    },
+    {
+      "lecture_id": "cpu-scheduling",
+      "variant": "omissions",
+      "seed": 1,
+      "true_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_negatives": {
+        "missed": 4,
+        "conflict": 0
+      },
+      "wrong_kind": 0,
+      "cold": false,
+      "error": null,
+      "seconds": 27.96,
+      "lecture_minutes": 10.35,
+      "prompt_tokens": 2803,
+      "output_tokens": 1575
+    },
+    {
+      "lecture_id": "gradient-descent",
+      "variant": "reference",
+      "seed": 1,
+      "true_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_negatives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "wrong_kind": 0,
+      "cold": true,
+      "error": null,
+      "seconds": 49.54,
+      "lecture_minutes": 10.27,
+      "prompt_tokens": 5095,
+      "output_tokens": 2952
+    },
+    {
+      "lecture_id": "gradient-descent",
+      "variant": "errors",
+      "seed": 1,
+      "true_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_negatives": {
+        "missed": 0,
+        "conflict": 3
+      },
+      "wrong_kind": 0,
+      "cold": false,
+      "error": null,
+      "seconds": 20.22,
+      "lecture_minutes": 10.27,
+      "prompt_tokens": 2507,
+      "output_tokens": 1134
+    },
+    {
+      "lecture_id": "gradient-descent",
+      "variant": "omissions",
+      "seed": 1,
+      "true_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_positives": {
+        "missed": 0,
+        "conflict": 0
+      },
+      "false_negatives": {
+        "missed": 4,
+        "conflict": 0
+      },
+      "wrong_kind": 0,
+      "cold": false,
+      "error": null,
+      "seconds": 20.53,
+      "lecture_minutes": 10.27,
+      "prompt_tokens": 2384,
+      "output_tokens": 1161
+    }
+  ],
+  "metrics": {
+    "precision": {
+      "missed": {
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "conflict": {
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "all": {
+        "mean": null,
+        "min": null,
+        "max": null
+      }
+    },
+    "recall": {
+      "missed": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "conflict": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "all": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "f1": {
+      "missed": {
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "conflict": {
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "all": {
+        "mean": null,
+        "min": null,
+        "max": null
+      }
+    }
+  },
+  "evidence_pass_rate": {
+    "mean": 0.5784,
+    "min": 0.5784,
+    "max": 0.5784
+  },
+  "seconds_per_lecture_minute": {
+    "mean": 8.8723,
+    "min": 8.8723,
+    "max": 8.8723
+  },
+  "failed_cases": 0,
+  "tokens": {
+    "prompt": 36160,
+    "output": 29110
+  }
+}
