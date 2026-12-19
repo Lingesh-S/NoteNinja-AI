@@ -172,3 +172,12 @@ def test_failed_case_is_recorded_and_the_run_goes_on(clean_env: None, tmp_path: 
     assert "Lost the connection" in gaps["error"]
     assert data["failed_cases"] == 1
     assert data["metrics"]["recall"]["missed"]["mean"] == 0.0  # its label counts as missed
+
+
+def test_results_table_includes_run_notes(tmp_path: Path) -> None:
+    results = tmp_path / "results"
+    results.mkdir()
+    (results / "NOTES.md").write_text("## Notes\n\n- measured on AC power\n", encoding="utf-8")
+    table = tmp_path / "RESULTS.md"
+    write_results_table(results, table)
+    assert table.read_text(encoding="utf-8").endswith("## Notes\n\n- measured on AC power\n")

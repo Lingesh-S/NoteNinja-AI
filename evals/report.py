@@ -52,6 +52,11 @@ def write_results_table(results_dir: Path, out_path: Path) -> None:
                 f"| {model} | {data['date']} | {data['lecture_minutes']} "
                 f"| {data['seconds'] / 60:.1f} | {data['minutes_per_lecture_hour']:.1f} |"
             )
+    # Notes about a particular run (hardware, decisions) are written by hand and kept here, so
+    # that regenerating the table doesn't lose them.
+    notes = results_dir / "NOTES.md"
+    if notes.exists():
+        lines += ["", notes.read_text(encoding="utf-8").rstrip("\n")]
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
