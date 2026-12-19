@@ -66,7 +66,7 @@ Every phase must leave the project releasable: no half-built features on the mai
 - An updated README with setup steps, real sample output and the benchmark summary.
 
 **Done criteria:**
-- [ ] On a clean machine, `uv sync --locked` then `uv run noteninja review examples/tcp-congestion/lecture.vtt examples/tcp-congestion/notes.md` writes a review. This also works with the network off once the model is pulled.
+- [ ] On a clean machine, `uv sync --locked` then `uv run noteninja review examples/tcp-congestion/lecture.vtt examples/tcp-congestion/notes.md` writes a review. This also works with the network off once the model is pulled. *A fresh clone passed on 2026-12-19; not yet tried with the network off.*
 - [x] `uv run noteninja doctor` detects a missing Ollama server or model and prints the fix.
 - [x] Tests prove that every finding in the main list passed the evidence checks.
 - [x] Tests cover readers, windowing, the verifier, ranking, the cache, reports, the CLI and the Ollama adapter, with at least 85% coverage of `src/noteninja`.
