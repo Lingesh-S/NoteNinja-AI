@@ -1,5 +1,6 @@
 """WebVTT and SRT captions."""
 
+import html
 import re
 
 import webvtt
@@ -9,6 +10,7 @@ from noteninja.errors import InputError
 from noteninja.text import split_lines
 
 _TIMESTAMP = re.compile(r"^(?:(\d+):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?$")
+_CUE_TAG = re.compile(r"</?[A-Za-z][^<>]*>")
 
 
 def parse_timestamp(value: str) -> float:
@@ -32,6 +34,11 @@ def parse_captions(text: str, *, srt: bool, name: str) -> list[tuple[float, floa
         kind = "SRT" if srt else "WebVTT"
         raise InputError(f"{name} isn't a valid {kind} file: {error}") from error
     return [
-        (parse_timestamp(caption.start), parse_timestamp(caption.end), caption.text)
+        (parse_timestamp(caption.start), parse_timestamp(caption.end), _clean(caption.text, srt))
         for caption in captions.captions
     ]
+
+
+def _clean(text: str, srt: bool) -> str:
+    """Webvtt-py reads SRT text as shown, so drop leftover cue tags and decode entities here."""
+    return html.unescape(_CUE_TAG.sub("", text)) if srt else text
