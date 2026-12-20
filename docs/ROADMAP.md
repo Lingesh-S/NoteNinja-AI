@@ -18,7 +18,7 @@ Every phase must leave the project releasable: no half-built features on the mai
 | Phase | Goal | Status |
 |---|---|---|
 | 0 | Concept, architecture and roadmap | Done |
-| 1 | MVP: review captions against Markdown or text notes | Next |
+| 1 | MVP: review captions against Markdown or text notes | In review |
 | 2 | Audio, video and typed note formats | Planned |
 | 3 | Review UI | Planned |
 | 4 | Handwriting and slides | Planned |
@@ -66,15 +66,32 @@ Every phase must leave the project releasable: no half-built features on the mai
 - An updated README with setup steps, real sample output and the benchmark summary.
 
 **Done criteria:**
-- [ ] On a clean machine, `uv sync --locked` then `uv run noteninja review examples/tcp-congestion/lecture.vtt examples/tcp-congestion/notes.md` writes a review. This also works with the network off once the model is pulled.
-- [ ] `uv run noteninja doctor` detects a missing Ollama server or model and prints the fix.
-- [ ] Tests prove that every finding in the main list passed the evidence checks.
-- [ ] Tests cover readers, windowing, the verifier, ranking, the cache, reports, the CLI and the Ollama adapter, with at least 85% coverage of `src/noteninja`.
-- [ ] `ruff check`, `ruff format --check` and `mypy` (strict) pass.
-- [ ] CI passes on Ubuntu and Windows.
-- [ ] The benchmark of `qwen3.5:4b`, `ministral-3:3b`, `phi4-mini` and `granite4:3b` (3 seeds each) is recorded, and the default model is chosen by the rule in [ARCHITECTURE.md](ARCHITECTURE.md#11-evaluation-harness).
-- [ ] The default model meets the first targets (precision ≥ 0.85, omission recall ≥ 0.75), or the gap is documented with next steps.
-- [ ] Reviewing a 60-minute lecture from captions takes 15 minutes or less on the RTX 4050 laptop, or the measured time is documented.
+- [ ] On a clean machine, `uv sync --locked` then `uv run noteninja review examples/tcp-congestion/lecture.vtt examples/tcp-congestion/notes.md` writes a review. This also works with the network off once the model is pulled. *A fresh clone passed on 2026-12-19; not yet tried with the network off.*
+- [x] `uv run noteninja doctor` detects a missing Ollama server or model and prints the fix.
+- [x] Tests prove that every finding in the main list passed the evidence checks.
+- [x] Tests cover readers, windowing, the verifier, ranking, the cache, reports, the CLI and the Ollama adapter, with at least 85% coverage of `src/noteninja`.
+- [x] `ruff check`, `ruff format --check` and `mypy` (strict) pass.
+- [x] CI passes on Ubuntu and Windows.
+- [ ] The benchmark of `qwen3.5:4b`, `ministral-3:3b`, `phi4-mini` and `granite4:3b` (3 seeds each) is recorded, and the default model is chosen by the rule in [ARCHITECTURE.md](ARCHITECTURE.md#11-evaluation-harness). *Recorded, with two differences: `qwen3.5:4b` ran 2 seeds with identical results, so the others ran 1; and the default stayed `qwen3.5:4b` against the rule, which picks `ministral-3:3b` (see [the results](../evals/RESULTS.md)).*
+- [x] The default model meets the first targets (precision ≥ 0.85, omission recall ≥ 0.75), or the gap is documented with next steps. *It doesn't; see below.*
+- [x] Reviewing a 60-minute lecture from captions takes 15 minutes or less on the RTX 4050 laptop, or the measured time is documented. *Measured: 22 minutes per lecture hour.*
+
+**Results (2026-12-19), default model:**
+
+| Measure | Result | Target |
+|---|---|---|
+| Precision of shown findings | 0.65 | ≥ 0.85 |
+| Removed points caught | 0.42 | ≥ 0.75 |
+| Changed facts caught | 0.67 | ≥ 0.60 |
+| Findings passing the evidence checks | 0.96 | ≥ 0.90 |
+| Minutes per lecture hour | 22 | ≤ 15 |
+
+**Next steps, found while measuring:**
+1. **Prompt v2, measured on the eval set.** Suggested fixes can be backwards, and correct notes are sometimes called a conflict.
+2. **Missed removals.** `qwen3.5:4b` found none of the 4 points removed from the CPU scheduling notes. Find out whether they were judged covered or moved to "worth a check".
+3. **One error, one finding.** A fact the lecture repeats is reported each time; group findings that cite the same note line.
+4. **Speed.** Comparing points with notes takes about as long as extracting them; try smaller note context per batch.
+5. **A larger eval set,** so that one or two findings no longer move the numbers much.
 
 **Demo:** run the sample review with the network off, then walk through the report and the benchmark table.
 

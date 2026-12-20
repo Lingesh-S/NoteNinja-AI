@@ -37,8 +37,10 @@ NoteNinja-AI/
 │   ├── cli.py               # Typer app: review, doctor, cache
 │   ├── config.py            # Settings (pydantic-settings)
 │   ├── domain.py            # core data types (Pydantic models)
+│   ├── errors.py            # error types the CLI turns into messages and exit codes
+│   ├── files.py             # reads input files as UTF-8, with clear errors
 │   ├── text.py              # normalisation with offset mapping
-│   ├── sources/             # lecture readers: captions.py, transcript.py
+│   ├── sources/             # lecture readers: captions.py, transcript.py, cleanup.py
 │   ├── notes/               # note readers: markdown.py (handles .md and .txt)
 │   ├── pipeline/            # windowing.py, extract.py, compare.py, verify.py, rank.py, review.py
 │   ├── llm/                 # client.py (interface), ollama_client.py, fake.py, schemas.py
@@ -68,14 +70,26 @@ All core types are immutable Pydantic models in `domain.py`. Times are seconds a
 | Type | Key fields | Notes |
 |---|---|---|
 | `Segment` | `index`, `start`, `end`, `text` | One caption cue or transcript line |
-| `Transcript` | `source`, `segments`, `sha256` | Validated: ordered, non-overlapping, non-empty |
-| `Window` | `id`, `start`, `end`, `segment_range`, `text` | A slice of the transcript sent to the model |
+| `Transcript` | `source`, `segments`, `sha256` | Validated: segments sorted by start time and numbered in order, never empty. Readers clip overlapping cues |
+| `Window` | `id`, `start`, `end`, `first_segment`, `last_segment`, `text`, `segment_offsets` | A slice of the transcript sent to the model. `segment_offsets` maps each position in `text` back to its segment |
 | `NoteLine` | `number`, `text`, `heading_path` | `heading_path` is the chain of Markdown headings above the line |
 | `Notes` | `source`, `lines`, `sha256` | Blank lines are kept so line numbers match the file |
-| `TeachingPoint` | `id`, `window_id`, `summary`, `quote`, `key_terms`, `importance`, `start`, `end`, `quote_score` | `start` and `end` are filled in by the verifier, never by the model |
+| `TeachingPoint` | `id`, `window_id`, `summary`, `quote`, `key_terms`, `importance`, `start`, `end`, `quote_score`, `span` | `quote`, `span`, `start` and `end` are filled in by the verifier from where the quote was found, never by the model |
 | `Verdict` | `point_id`, `label`, `note_lines`, `notes_quote`, `explanation`, `suggested_fix`, `fix_anchor_line` | `label` is `covered`, `partial`, `missed` or `conflict` |
-| `Finding` | `point`, `verdict`, `placement`, `checks` | `placement` is `main`, `worth_a_check` or `dropped`; `checks` records each check's result |
-| `Review` | `meta`, `findings`, `stats` | `meta` holds versions, model name and digest, settings, input hashes and timings |
+| `Finding` | `point`, `verdict`, `placement`, `score`, `checks` | `score` is severity × importance; `checks` records each check's result. `verdict` is empty when the model gave none |
+| `ReviewStats` | `points_extracted`, `points_kept`, `duplicates_removed`, `dropped`, `labels`, `unjudged`, `failed_windows`, `failed_batches`, `failed_ranges`, `prompt_tokens`, `output_tokens` | Counts for the report header, plus the parts of the lecture that failed |
+| `Review` | `schema_version`, `meta`, `notes`, `findings`, `stats` | `meta` holds versions, model name and digest, settings, input hashes and timings; `notes` lets a report quote the cited lines |
+
+Every finding has one of six placements:
+
+| Placement | Meaning |
+|---|---|
+| `main` | The top `max_findings` non-covered findings with a score of at least 2 |
+| `worth_a_check` | A `missed` verdict whose key terms do appear in the notes, so a person should look |
+| `lower_priority` | Any other checked finding that isn't covered |
+| `covered` | The notes cover the point, with cited lines that passed the checks |
+| `unchecked` | The model gave no verdict for the point |
+| `dropped` | The verdict failed a check, such as missing evidence; it is counted but not shown |
 
 The model never sees or returns most of these types. It returns smaller **output schemas** defined in `llm/schemas.py`:
 - `ExtractionResult`: a list of points, each with `summary`, `quote`, `key_terms` and `importance`.
@@ -157,14 +171,13 @@ Thinking is off for this step to keep it fast.
 The verifier (`pipeline/verify.py`) locates every quote in its window. The match is done on normalised text: Unicode NFKC, case-folded, quotes and dashes unified, whitespace collapsed. `text.py` keeps a map from normalised offsets back to original offsets.
 
 1. Try an exact substring match first.
-2. Otherwise, use RapidFuzz `partial_ratio_alignment`, which returns a score and the matched span. Accept it if the score is at least `quote_match_threshold` (default 90).
-3. Map the matched span back to segments, and take the first segment's start and the last segment's end as the point's timestamps.
+2. Otherwise, use RapidFuzz `partial_ratio_alignment`, which returns a score and the matched span. Accept it if the score is at least `quote_match_threshold` (default 90) and the match keeps the quote's figures: a quote that says "two segments" where the lecture says "one segment" is not found.
+3. Widen the matched span to whole words. The point's `quote` becomes the lecturer's words in that span, so a report never shows the model's rewording as a quote. The span is stored on the point as character offsets into the transcript text (the segments joined by single spaces).
+4. Map the span back to segments, and take the first segment's start and the last segment's end as the point's timestamps.
 
 Quotes shorter than 4 words are too generic to locate and are dropped, as are quotes with no match. Each drop is counted in `stats` by reason.
 
-Overlapping windows produce duplicate points. Two points count as duplicates when:
-- their matched spans overlap by more than half; or
-- their summaries are very similar (RapidFuzz `token_set_ratio` ≥ 85) and they start within `overlap_seconds` of each other.
+Overlapping windows produce duplicate points: the same sentence is found from both windows. Two points count as duplicates when their spans overlap by more than half of the shorter one, or overlap at all and their summaries are very similar (RapidFuzz `token_set_ratio` ≥ 85). Times alone never make two points duplicates, because one caption cue can hold several separate facts.
 
 The point with higher importance, or else the longer quote, is kept.
 
@@ -183,7 +196,7 @@ Each verdict goes through checks. Each result is recorded on the finding.
 | Point exists | `point_id` refers to a point in the batch | Verdict ignored |
 | Lines exist | Every number in `note_lines` is a real line | Bad numbers removed |
 | Evidence present | `covered`, `partial` and `conflict` need at least one valid line | Dropped (`no_evidence`) |
-| Notes quote matches | `notes_quote` fuzzy-matches a cited line (threshold as above) | Dropped (`notes_quote_mismatch`) |
+| Notes quote matches | `notes_quote` fuzzy-matches a cited line (threshold as above). A `conflict` or `partial` verdict must give one | Dropped (`notes_quote_mismatch`); with no quote, a conflict or partial moves to `worth_a_check` |
 | Absence check | For `missed`, no key term appears in the notes (whole word, or RapidFuzz `partial_ratio` ≥ 90 for terms of 4+ characters) | Moved to `worth_a_check`, citing the lines where the terms appear |
 | Fix sanity | `suggested_fix` is at most 200 characters, and `fix_anchor_line` exists | Fix kept without an anchor, or removed if too long |
 
@@ -335,9 +348,11 @@ The harness measures what users care about: does NoteNinja find the gaps, and ar
 - processing time;
 - token counts.
 
-Each model runs with three different seeds, and results show the mean and spread.
+`run` uses three seeds by default, and results show the mean and spread. At temperature 0 a seed normally changes nothing: in the Phase 1 run two seeds gave identical results on all 9 cases.
 
 **Choosing the default model:** among models with precision ≥ 0.85, pick the highest recall on omissions. If two are close, pick the faster one. If none reaches 0.85, pick the most precise and document the gap.
+
+The rule is a starting point, not the last word: a model that reaches the precision target but almost never finds changed facts fails the product's job. That happened in Phase 1, so the default stayed `qwen3.5:4b` (see [the run notes](../evals/RESULTS.md)).
 
 **Running it:**
 - `uv run python -m evals run --model qwen3.5:4b` writes `evals/results/<date>-<model>.json`.

@@ -1,0 +1,5 @@
+Lecture 7: congestion control
+[00:05] Hello, and welcome back.
+[00:12] Today we cover congestion control,
+which keeps the network from collapsing.
+[01:02] Slow start doubles the window every round trip.

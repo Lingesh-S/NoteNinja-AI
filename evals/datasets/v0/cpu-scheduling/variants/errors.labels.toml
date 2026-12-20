@@ -1,0 +1,17 @@
+[[labels]]
+kind = "conflict"
+start = "01:50.400"
+end = "01:58.400"
+quote = "Turnaround time is the time from when a process arrives to when it completes, so completion time minus arrival time."
+
+[[labels]]
+kind = "conflict"
+start = "04:00.000"
+end = "04:06.800"
+quote = "The average waiting time is seventeen milliseconds."
+
+[[labels]]
+kind = "conflict"
+start = "08:47.200"
+end = "08:58.000"
+quote = "If a process uses up its whole quantum, that suggests it is CPU bound, so it moves down a level."

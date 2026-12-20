@@ -1,0 +1,18 @@
+{
+  "model": "ministral-3:3b",
+  "digest": "f04aa1c738f64e13c625b82ae92504fc0260fa6723b509ed1ece0fa188179b1d",
+  "date": "2026-12-19",
+  "lecture_minutes": 61.5,
+  "seconds": 1196.9,
+  "minutes_per_lecture_hour": 19.47,
+  "timings": {
+    "read": 0.16110909999952128,
+    "extract": 516.8009511999999,
+    "compare": 679.5506797999997,
+    "check": 0.09037610000086715
+  },
+  "tokens": {
+    "prompt": 137666,
+    "output": 48929
+  }
+}

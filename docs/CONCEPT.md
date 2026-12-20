@@ -226,7 +226,7 @@ Key design decisions:
 - **Config from the environment.** `pydantic-settings` reads `NOTENINJA_*` variables and an optional `.env` file, such as the model name and Ollama address. No API keys are needed. `.env.example` documents every setting.
 - **Privacy.** Everything runs locally, and nothing leaves your machine unless you point NoteNinja at an Ollama server on another computer you control. There's no telemetry.
 
-**Hardware target:** a Windows laptop with an NVIDIA RTX 4050 (6 GB of VRAM) and 16 GB of RAM. It works on the CPU alone, just more slowly. Machines with 8 GB or more of VRAM can use a larger model such as `qwen3.5:9b`.
+**Hardware target:** a Windows laptop with an NVIDIA RTX 4050 (6 GB of VRAM) and 16 GB of RAM. It falls back to the CPU without a GPU, much more slowly (not measured). Machines with 8 GB or more of VRAM can use a larger model such as `qwen3.5:9b`.
 
 ## 9. Tech stack
 
@@ -294,13 +294,13 @@ Decided on 2026-10-29:
 | Question | Decision |
 |---|---|
 | Which models? | Open-weight models through Ollama only. No paid model APIs |
-| Default on first run | Local Ollama, the only model runtime. Default model `qwen3.5:4b`, to be confirmed by the Phase 1 benchmark |
+| Default on first run | Local Ollama, the only model runtime. Default model `qwen3.5:4b`, kept after the Phase 1 benchmark ([results](../evals/RESULTS.md)) |
 | Note formats | All of these, in this order: <ul><li>Phase 1: Markdown and text, which also covers Notion and Google Docs Markdown exports</li><li>Phase 2: Word `.docx` and typed PDF, which covers Word, Google Docs and OneNote exports</li><li>Phase 4: handwritten photos and scans</li></ul> |
 | Phase order | Review UI (Phase 3) before handwriting and slides (Phase 4) |
 | Test data | Synthetic lectures only, written for this repo with labelled gaps |
 | Name and license | `NoteNinja-AI` repo, `noteninja` CLI and package, MIT license |
 
-No open questions remain. The Phase 1 benchmark will settle the default model.
+No open questions remain. The Phase 1 benchmark settled the default model.
 
 ## 12. How success is measured
 

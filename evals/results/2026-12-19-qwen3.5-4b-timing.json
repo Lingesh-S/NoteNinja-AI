@@ -1,0 +1,18 @@
+{
+  "model": "qwen3.5:4b",
+  "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "date": "2026-12-19",
+  "lecture_minutes": 61.5,
+  "seconds": 1361.4,
+  "minutes_per_lecture_hour": 22.15,
+  "timings": {
+    "read": 0.060652699999991455,
+    "extract": 635.1353858000001,
+    "compare": 725.226246,
+    "check": 0.08542360000001281
+  },
+  "tokens": {
+    "prompt": 171995,
+    "output": 68965
+  }
+}

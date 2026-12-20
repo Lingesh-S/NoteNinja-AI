@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.000
+Today we look at how TCP decides how fast to send data.
+
+00:00:06.000 --> 00:00:12.000
+In slow start the congestion window doubles every round trip.
+
+00:00:12.000 --> 00:00:18.000
+On a timeout the congestion window drops back to one segment.
+
+00:00:18.000 --> 00:00:24.000
+Three duplicate acknowledgements trigger a fast retransmit.
+
+00:00:24.000 --> 00:00:30.000
+The receiver window caps how much data can be in flight.
