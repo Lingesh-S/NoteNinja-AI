@@ -970,9 +970,9 @@ wheels = [
 
 [[package]]
 name = "webvtt-py"
-version = "0.6.0"
+version = "0.9.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/59/61/73deb5b00d5e12033572c6a3e6011bc511b0aac9afa7d5d78b5a47788655/webvtt_py-0.6.0.tar.gz", hash = "sha256:2f4ba359ab7e6bac98aa086fa7fc0ba1320ca7495f7d67f565baceac37f40aff", size = 102712, upload-time = "2026-10-25T18:20:01.764Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/65/ee/c8dc116ea5b4814d40691fb68f003429ae12a687e27e5bba5504316905c5/webvtt_py-0.9.0.tar.gz", hash = "sha256:41dc52bb48a3a3cd0a01b2b57a1c6a87d085e6362e4bd0d45bc40fb24272463e", size = 178417, upload-time = "2026-12-06T11:11:17.798Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/85/01/a7bf5ade06c033507d73902ec0a96d89992bf87991f14efb3d570399152d/webvtt_py-0.6.0-py3-none-any.whl", hash = "sha256:9f158d5045c7302293bd773ad1e6a9d3c109350a91e07d9fa3b34f54fb0ece00", size = 40377, upload-time = "2026-10-25T18:20:00.422Z" },
+    { url = "https://files.pythonhosted.org/packages/8b/04/8c670682d511e12fde4f2bf3a519a1826a848f67b7a4013a0623ff1ee8d1/webvtt_py-0.9.0-py3-none-any.whl", hash = "sha256:f2bb6d8858fa51ccaa605603610ffa5fe1596aae41dc73fc9a5b321fba85dc21", size = 71419, upload-time = "2026-12-06T11:11:16.7Z" },
 ]
