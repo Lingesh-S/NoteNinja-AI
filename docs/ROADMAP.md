@@ -71,7 +71,7 @@ Every phase must leave the project releasable: no half-built features on the mai
 - [x] Tests prove that every finding in the main list passed the evidence checks.
 - [x] Tests cover readers, windowing, the verifier, ranking, the cache, reports, the CLI and the Ollama adapter, with at least 85% coverage of `src/noteninja`.
 - [x] `ruff check`, `ruff format --check` and `mypy` (strict) pass.
-- [ ] CI passes on Ubuntu and Windows.
+- [x] CI passes on Ubuntu and Windows.
 - [ ] The benchmark of `qwen3.5:4b`, `ministral-3:3b`, `phi4-mini` and `granite4:3b` (3 seeds each) is recorded, and the default model is chosen by the rule in [ARCHITECTURE.md](ARCHITECTURE.md#11-evaluation-harness). *Recorded, with two differences: `qwen3.5:4b` ran 2 seeds with identical results, so the others ran 1; and the default stayed `qwen3.5:4b` against the rule, which picks `ministral-3:3b` (see [the results](../evals/RESULTS.md)).*
 - [x] The default model meets the first targets (precision ≥ 0.85, omission recall ≥ 0.75), or the gap is documented with next steps. *It doesn't; see below.*
 - [x] Reviewing a 60-minute lecture from captions takes 15 minutes or less on the RTX 4050 laptop, or the measured time is documented. *Measured: 22 minutes per lecture hour.*
