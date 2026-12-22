@@ -4,7 +4,7 @@
 
 **Your notes, reviewed.** NoteNinja compares the notes you took with the lecture you took them from. It shows what you missed and what you wrote down differently, and links every finding to the moment in the recording. Later phases add a drill on just those gaps. Everything runs on your own computer with free, open-source models.
 
-> **Status: Phase 1 ready for review.** The command-line review works on lecture captions and Markdown or text notes, and four open models are benchmarked. The results don't meet the accuracy targets yet. See the [benchmark](#benchmark) and [roadmap](docs/ROADMAP.md).
+> **Status: Phase 1 done.** The command-line review works on lecture captions and Markdown or text notes, and four open models are benchmarked. The results don't meet the accuracy targets yet. See the [benchmark](#benchmark) and [roadmap](docs/ROADMAP.md).
 
 ## Why
 
@@ -134,7 +134,7 @@ uv run python -m evals report
 
 | Phase | What you get | Status |
 |---|---|---|
-| 1 | Review captions (`.vtt`, `.srt`) against Markdown or text notes from the command line; evaluation harness; open-model benchmark | In review |
+| 1 | Review captions (`.vtt`, `.srt`) against Markdown or text notes from the command line; evaluation harness; open-model benchmark | Done |
 | 2 | Audio and video with local transcription; Word and PDF notes, covering Word, Google Docs and OneNote exports | Planned |
 | 3 | Local review UI: jump to each moment, accept suggested fixes | Planned |
 | 4 | Handwritten notes and slides | Planned |
