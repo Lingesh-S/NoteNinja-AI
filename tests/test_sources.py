@@ -6,6 +6,7 @@ import pytest
 
 from noteninja.errors import InputError
 from noteninja.sources import parse_timestamp, read_lecture
+from noteninja.sources.captions import parse_captions
 from noteninja.text import word_count
 
 FIX = Path(__file__).parent / "fixtures" / "lectures"
@@ -133,3 +134,20 @@ def test_txt_without_timestamps(tmp_path: Path) -> None:
     (tmp_path / "t.txt").write_text("just some words\nand more words\n", encoding="utf-8")
     with pytest.raises(InputError, match="timestamp"):
         read_lecture(tmp_path / "t.txt")
+
+
+def test_srt_cue_tags_and_entities_are_cleaned() -> None:
+    srt = (
+        "1\n00:00:01,000 --> 00:00:03,000\n<v Prof>Fish &amp; chips</v> <i>and</i> {\\an8}more\n\n"
+        "2\n00:00:04,000 --> 00:00:05,000\nif a < b and c > d\n"
+    )
+    cues = parse_captions(srt, srt=True, name="x.srt")
+    assert [c[2] for c in cues] == ["Fish & chips and more", "if a < b and c > d"]
+
+
+def test_srt_cue_without_index_is_read() -> None:
+    srt = (
+        "1\n00:00:01,000 --> 00:00:02,000\nfirst\n\n00:00:03,000 --> 00:00:04,000\nno index here\n"
+    )
+    cues = parse_captions(srt, srt=True, name="x.srt")
+    assert [c[2] for c in cues] == ["first", "no index here"]
