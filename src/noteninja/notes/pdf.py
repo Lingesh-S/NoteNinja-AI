@@ -8,6 +8,7 @@ import io
 import logging
 import math
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -25,7 +26,9 @@ _MAX_SIZED_LEVEL = 3
 _MAX_BOLD_HEADING_WORDS = 12
 _MAX_LINE_GAP = 1.8  # of the font size: about one and a half lines
 _CHAR_WIDTH = 0.5  # of the font size: the average for common text fonts
-_WRAP_TOLERANCE = 0.9
+_ESTIMATE_TOLERANCE = 0.9  # for a line end worked out from the number of characters
+_MEASURED_TOLERANCE = 0.97
+_MIN_MEASURED_SHARE = 0.6  # a measured width far below the estimate missed part of the text
 _MARGIN_ZONE = 0.1  # headers and footers sit in the outer tenth of the page
 _SAME_INDENT = 4.0
 _MARKER = re.compile(r"^(?:(?P<number>\d{1,3}[.)])|[•◦▪‣·●○■□\u2013*o-])(?:\s+(?P<text>.*))?$")
@@ -33,13 +36,19 @@ _BOLD_FONT = re.compile(r"bold|black|heavy", re.IGNORECASE)
 # Symbol fonts are stored at F000 and up: Word's bullets and its automatic arrows.
 _SYMBOLS = str.maketrans(
     {0xF0B7: "•", 0xF0A7: "▪", 0xF0D8: "‣"}
+    | {
+        code: unicodedata.normalize("NFKC", chr(code)) for code in range(0xFB00, 0xFB07)
+    }  # ligatures
     | {0xF000 + code: arrow for code, arrow in WINGDINGS_ARROWS.items()}
 )
 
 
 @dataclass(frozen=True)
 class TextRun:
-    """Text drawn in one font at one position, in points from the bottom left of the page."""
+    """Text drawn in one font at one position, in points from the bottom left of the page.
+
+    `end` is where the text stops, when the PDF library could measure it.
+    """
 
     page: int
     x: float
@@ -47,6 +56,7 @@ class TextRun:
     size: float
     bold: bool
     text: str
+    end: float | None = None
 
 
 @dataclass(frozen=True)
@@ -60,6 +70,7 @@ class _Line:
     marker: bool = False
     numbered: bool = False
     text_x: float = 0.0
+    end: float | None = None
 
 
 def parse_pdf(data: bytes, *, name: str) -> tuple[tuple[Block, ...], tuple[str, ...]]:
@@ -102,12 +113,15 @@ def _page_runs(number: int, page: PageObject) -> list[TextRun]:
     runs: list[TextRun] = []
 
     def visit(text: str, cm: list[float], tm: list[float], font: Any, size: float) -> None:
-        if not text.strip():
-            return
         # The text matrix times the page's matrix gives the scale and position on the page.
         across, up = tm[2] * cm[0] + tm[3] * cm[2], tm[2] * cm[1] + tm[3] * cm[3]
         x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
         y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
+        if not text.strip():
+            # After each piece of text pypdf reports an empty one, at the place the text ended.
+            if runs and runs[-1].end is None and abs(runs[-1].y - y) < 1 and x > runs[-1].x:
+                runs[-1] = replace(runs[-1], end=x)
+            return
         bold = bool(_BOLD_FONT.search(str((font or {}).get("/BaseFont", ""))))
         runs.append(TextRun(number, x, y, size * math.hypot(across, up), bold, text))
 
@@ -179,7 +193,15 @@ def _line(runs: Sequence[TextRun]) -> _Line:
         bold=all(run.bold for run in words),
         text=" ".join("".join(texts).split()),
         text_x=words[0].x,
+        end=_measured_end(runs[-1]),
     )
+
+
+def _measured_end(run: TextRun) -> float | None:
+    estimate = len(run.text.strip()) * _CHAR_WIDTH * run.size
+    if run.end is None or run.end - run.x < _MIN_MEASURED_SHARE * estimate:
+        return None
+    return run.end
 
 
 def _without_headers_and_footers(
@@ -234,9 +256,11 @@ def _continues(previous: _Line, line: _Line, right_margin: float) -> bool:
             return False
     elif not line.text[0].islower():
         return False
-    needed = len(previous.text) + 1 + len(line.text.split(" ", 1)[0])
-    end = previous.x + needed * _CHAR_WIDTH * previous.size
-    return end >= _WRAP_TOLERANCE * right_margin
+    char = _CHAR_WIDTH * previous.size
+    first_word = (1 + len(line.text.split(" ", 1)[0])) * char
+    if previous.end is not None:
+        return previous.end + first_word >= _MEASURED_TOLERANCE * right_margin
+    return previous.x + len(previous.text) * char + first_word >= _ESTIMATE_TOLERANCE * right_margin
 
 
 def _split_marker(line: _Line) -> _Line:

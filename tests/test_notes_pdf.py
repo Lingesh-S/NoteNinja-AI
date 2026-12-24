@@ -186,3 +186,21 @@ def test_password(tmp_path: Path) -> None:
 def test_not_a_pdf(data: bytes, tmp_path: Path) -> None:
     with pytest.raises(InputError, match="isn't a PDF NoteNinja can open"):
         read(data, tmp_path)
+
+
+def test_ligatures_become_letters() -> None:
+    # Many fonts draw "ff", "fi" and "fl" as one character, and the PDF stores that character.
+    runs = [TextRun(1, 72, 800, 11, False, "router bu\ufb00ers over\ufb02ow")]
+    assert runs_to_blocks(runs)[0].text == "router buffers overflow"
+
+
+def test_measured_width_beats_the_estimate() -> None:
+    # In a narrow font 95 characters end at 508 of 612 points, so the next line is a new note.
+    long = "x" * 95
+    following = TextRun(1, 80, 786, 11, False, "cwnd = data in flight")
+    apart = [TextRun(1, 80, 800, 11, False, long, end=508), following]
+    wrapped = [TextRun(1, 80, 800, 11, False, long, end=528), following]
+    heading = TextRun(1, 50, 830, 11, False, "Title")
+    sizes = {1: (612.0, 792.0)}
+    assert len(runs_to_blocks([heading, *apart], sizes)) == 3
+    assert len(runs_to_blocks([heading, *wrapped], sizes)) == 2
