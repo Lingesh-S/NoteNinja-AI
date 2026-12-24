@@ -7,6 +7,9 @@ from noteninja.domain import NoteLine
 
 _INDENT = "  "
 
+# Word turns a typed --> into a symbol from the Wingdings font.
+WINGDINGS_ARROWS = {0xE0: "->", 0xE8: "=>", 0xDF: "<-", 0xE7: "<=", 0xF3: "<=>"}
+
 
 @dataclass(frozen=True)
 class Block:

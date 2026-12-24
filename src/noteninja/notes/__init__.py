@@ -9,8 +9,11 @@ from noteninja.files import read_file, read_input
 from noteninja.notes.blocks import blocks_to_lines
 from noteninja.notes.docx import parse_docx
 from noteninja.notes.markdown import parse_note_lines
+from noteninja.notes.pdf import parse_pdf
 
-SUPPORTED_NOTES_SUFFIXES = (".md", ".markdown", ".txt", ".docx")
+SUPPORTED_NOTES_SUFFIXES = (".md", ".markdown", ".txt", ".docx", ".pdf")
+
+_DOCUMENT_READERS = {".docx": parse_docx, ".pdf": parse_pdf}
 
 __all__ = ["SUPPORTED_NOTES_SUFFIXES", "parse_note_lines", "read_notes"]
 
@@ -18,8 +21,8 @@ __all__ = ["SUPPORTED_NOTES_SUFFIXES", "parse_note_lines", "read_notes"]
 def read_notes(path: Path) -> Notes:
     """Read notes and number their lines.
 
-    For Markdown and text, blank lines are kept so numbers match the file. For Word, each
-    paragraph is a line.
+    For Markdown and text, blank lines are kept so numbers match the file. For Word and PDF,
+    each paragraph is a line.
     """
     suffix = path.suffix.lower()
     if suffix not in SUPPORTED_NOTES_SUFFIXES:
@@ -27,14 +30,14 @@ def read_notes(path: Path) -> Notes:
             f"{path.name} isn't a supported notes file. "
             f"Use one of: {', '.join(SUPPORTED_NOTES_SUFFIXES)}."
         )
-    if suffix == ".docx":
+    if suffix in _DOCUMENT_READERS:
         data = read_file(path)
-        blocks, unread = parse_docx(data, name=path.name)
+        blocks, unread = _DOCUMENT_READERS[suffix](data, name=path.name)
         notes = Notes(
             source=path.name,
             lines=blocks_to_lines(blocks),
             sha256=hashlib.sha256(data).hexdigest(),
-            numbering="paragraph",
+            numbering="paragraph" if suffix == ".docx" else "line",
             unread=unread,
         )
     else:

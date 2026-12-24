@@ -14,7 +14,7 @@ import docx
 from docx.document import Document
 
 from noteninja.errors import InputError
-from noteninja.notes.blocks import Block
+from noteninja.notes.blocks import WINGDINGS_ARROWS, Block
 
 # lxml elements, which have no type information.
 type _Element = Any
@@ -37,8 +37,6 @@ _CONTENTS = re.compile(r"^toc (?:\d|heading)$")
 _BODY_TEXT_LEVEL = 9
 _MAX_HEADING = 6
 _SIMPLE_TERM = re.compile(r"^\w*$")
-# Word turns a typed --> into a symbol from the Wingdings font.
-_WINGDINGS = {0xE0: "->", 0xE8: "=>", 0xDF: "<-", 0xE7: "<=", 0xF3: "<=>"}
 
 
 def parse_docx(data: bytes, *, name: str) -> tuple[tuple[Block, ...], tuple[str, ...]]:
@@ -225,7 +223,7 @@ def _symbol(element: _Element) -> str:
     if (element.get(f"{_W}font") or "").lower() != "wingdings":
         return " "
     # Word stores symbol fonts at F000 and up.
-    return _WINGDINGS.get(int(element.get(f"{_W}char") or "0", 16) & 0xFF, " ")
+    return WINGDINGS_ARROWS.get(int(element.get(f"{_W}char") or "0", 16) & 0xFF, " ")
 
 
 def _equation(element: _Element) -> str | None:

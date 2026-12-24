@@ -84,5 +84,5 @@ def test_non_utf8_notes(tmp_path: Path) -> None:
 
 def test_unsupported_notes(tmp_path: Path) -> None:
     (tmp_path / "n.odt").write_bytes(b"PK")
-    with pytest.raises(InputError, match=r"\.md, \.markdown, \.txt, \.docx"):
+    with pytest.raises(InputError, match=r"\.md, \.markdown, \.txt, \.docx, \.pdf"):
         read_notes(tmp_path / "n.odt")
