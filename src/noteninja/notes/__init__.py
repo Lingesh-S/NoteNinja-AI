@@ -1,28 +1,49 @@
-"""Note readers: a Markdown or text file in, numbered Notes out."""
+"""Note readers: a notes file in, numbered Notes out."""
 
 import hashlib
 from pathlib import Path
 
 from noteninja.domain import Notes
 from noteninja.errors import InputError
-from noteninja.files import read_input
+from noteninja.files import read_file, read_input
+from noteninja.notes.blocks import blocks_to_lines
+from noteninja.notes.docx import parse_docx
 from noteninja.notes.markdown import parse_note_lines
 
-SUPPORTED_NOTES_SUFFIXES = (".md", ".markdown", ".txt")
+SUPPORTED_NOTES_SUFFIXES = (".md", ".markdown", ".txt", ".docx")
 
 __all__ = ["SUPPORTED_NOTES_SUFFIXES", "parse_note_lines", "read_notes"]
 
 
 def read_notes(path: Path) -> Notes:
-    """Read .md, .markdown or .txt notes. Blank lines are kept so numbers match the file."""
+    """Read notes and number their lines.
+
+    For Markdown and text, blank lines are kept so numbers match the file. For Word, each
+    paragraph is a line.
+    """
     suffix = path.suffix.lower()
     if suffix not in SUPPORTED_NOTES_SUFFIXES:
         raise InputError(
             f"{path.name} isn't a supported notes file. "
             f"Use one of: {', '.join(SUPPORTED_NOTES_SUFFIXES)}."
         )
-    data, text = read_input(path)
-    lines = parse_note_lines(text, markdown=suffix != ".txt")
-    if not any(line.text.strip() for line in lines):
+    if suffix == ".docx":
+        data = read_file(path)
+        blocks, unread = parse_docx(data, name=path.name)
+        notes = Notes(
+            source=path.name,
+            lines=blocks_to_lines(blocks),
+            sha256=hashlib.sha256(data).hexdigest(),
+            numbering="paragraph",
+            unread=unread,
+        )
+    else:
+        data, text = read_input(path)
+        notes = Notes(
+            source=path.name,
+            lines=parse_note_lines(text, markdown=suffix != ".txt"),
+            sha256=hashlib.sha256(data).hexdigest(),
+        )
+    if not any(line.text.strip() for line in notes.lines):
         raise InputError(f"{path.name} is empty.")
-    return Notes(source=path.name, lines=lines, sha256=hashlib.sha256(data).hexdigest())
+    return notes
