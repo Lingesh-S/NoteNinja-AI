@@ -156,3 +156,14 @@ def test_no_points_makes_no_calls(settings: Settings) -> None:
     outcome = compare_points([], notes(), fake, Cache(settings.cache_dir), settings)
     assert fake.requests == []
     assert (outcome.verdicts, outcome.unjudged) == ({}, ())
+
+
+def test_cache_key_follows_parsed_lines(settings: Settings) -> None:
+    # The same Word or PDF file can give different lines after its reader improves.
+    fake = FakeLLMClient(judge_all)
+    cache = Cache(settings.cache_dir)
+    first, second = notes("# TCP\n\nslow start\n"), notes("# TCP\nslow start\n")
+    assert first.sha256 == second.sha256
+    compare_points([point("p1")], first, fake, cache, settings)
+    compare_points([point("p1")], second, fake, cache, settings)
+    assert len(fake.requests) == 2

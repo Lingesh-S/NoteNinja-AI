@@ -62,19 +62,25 @@ class Window(_Frozen):
 
 
 class NoteLine(_Frozen):
-    """One line of the notes, with the Markdown headings above it."""
+    """One line of the notes, with the headings above it and, for a PDF, its page."""
 
     number: int = Field(ge=1)
     text: str
     heading_path: tuple[str, ...]
+    page: int | None = None
 
 
 class Notes(_Frozen):
-    """The notes file, one entry per line, blank lines included."""
+    """The notes, one entry per line of a text file (blank lines included) or per paragraph.
+
+    `unread` names the parts that hold no readable text, such as "2 images" or "page 3".
+    """
 
     source: str
     lines: tuple[NoteLine, ...]
     sha256: str
+    numbering: Literal["line", "paragraph"] = "line"
+    unread: tuple[str, ...] = ()
 
     @model_validator(mode="after")
     def _check_numbering(self) -> Self:

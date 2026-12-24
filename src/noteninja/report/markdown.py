@@ -3,6 +3,7 @@
 import re
 
 from noteninja.domain import Finding, Notes, Review
+from noteninja.notes.places import place
 
 _SECTIONS = {
     "main": "Main findings",
@@ -10,6 +11,7 @@ _SECTIONS = {
     "lower_priority": "Lower priority",
 }
 _LIST_MARKER = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
+_HEADING_MARKER = re.compile(r"^#{1,6}\s+")
 
 
 def format_time(seconds: float) -> str:
@@ -30,10 +32,13 @@ def render_markdown(review: Review) -> str:
         f"- Lecture: `{meta.lecture}` · Notes: `{meta.notes}`",
         f"- Model: `{meta.model.name}` (digest `{meta.model.digest[:12]}`)"
         f" · Created: {meta.created_at.isoformat()}",
-        "",
-        _summary(review),
-        "",
     ]
+    if review.notes.unread:
+        lines.append(
+            f"- Not read from your notes: {', '.join(review.notes.unread)}. "
+            "Points written there may show as missed."
+        )
+    lines += ["", _summary(review), ""]
     for placement, title in _SECTIONS.items():
         group = [f for f in review.findings if f.placement == placement]
         if group:
@@ -87,7 +92,7 @@ def _finding_block(finding: Finding, notes: Notes) -> list[str]:
         f'- Lecture: "{finding.point.quote}"',
         f"- Your notes: {_notes_part(finding, notes)}",
     ]
-    suggestion = _suggestion(finding)
+    suggestion = _suggestion(finding, notes)
     if suggestion:
         block.append(f"- Suggested: {suggestion}")
     block += [f"- Why: {verdict.explanation}", ""]
@@ -106,21 +111,37 @@ def _notes_part(finding: Finding, notes: Notes) -> str:
         if section is None:
             return "nothing found"
         title, first, last = section
-        return f'nothing in "{title}" (lines {first}-{last})'
-    quoted = [f'line {n}: "{_display(notes, n)}"' for n in verdict.note_lines]
+        return f'nothing in "{title}"{_extent(notes, first, last)}'
+    quoted = [f'{place(notes, n)}: "{_display(notes, n)}"' for n in verdict.note_lines]
     return "; ".join(quoted) if quoted else "nothing found"
 
 
-def _suggestion(finding: Finding) -> str | None:
+def _suggestion(finding: Finding, notes: Notes) -> str | None:
     verdict = finding.verdict
     if verdict is None or not verdict.suggested_fix:
         return None
     fix = verdict.suggested_fix
     if verdict.label == "missed":
         anchor = verdict.fix_anchor_line
-        return f'after line {anchor}: "{fix}"' if anchor else f'"{fix}"'
+        return f'{_after(notes, anchor)}: "{fix}"' if anchor else f'"{fix}"'
     target = verdict.fix_anchor_line or (verdict.note_lines[0] if verdict.note_lines else None)
-    return f'line {target}: "{fix}"' if target else f'"{fix}"'
+    return f'{place(notes, target)}: "{fix}"' if target else f'"{fix}"'
+
+
+def _after(notes: Notes, number: int) -> str:
+    """Where to add a line. A page or a heading alone is too vague, so quote the line before."""
+    where = place(notes, number)
+    if where.startswith("line "):
+        return f"after {where}"
+    return f'{where}, after "{_display(notes, number)}"'
+
+
+def _extent(notes: Notes, first: int, last: int) -> str:
+    """The lines or pages a section covers, such as " (lines 6-8)" or " (page 2)"."""
+    start, end = notes.lines[first - 1].page, notes.lines[last - 1].page
+    if start is not None and end is not None:
+        return f" (page {start})" if start == end else f" (pages {start}-{end})"
+    return "" if notes.numbering == "paragraph" else f" (lines {first}-{last})"
 
 
 def _section(notes: Notes, number: int | None) -> tuple[str, int, int] | None:
@@ -139,8 +160,15 @@ def _section(notes: Notes, number: int | None) -> tuple[str, int, int] | None:
 
 
 def _display(notes: Notes, number: int) -> str:
-    """A note line as shown in the report, without its list marker."""
-    return _LIST_MARKER.sub("", notes.lines[number - 1].text).strip()
+    """A note line as shown in the report, without its list marker.
+
+    In Word and PDF notes the Markdown heading marker is NoteNinja's own, so it goes too.
+    """
+    line = notes.lines[number - 1]
+    text = _LIST_MARKER.sub("", line.text).strip()
+    if notes.numbering == "paragraph" or line.page is not None:
+        text = _HEADING_MARKER.sub("", text)
+    return text
 
 
 def _span(finding: Finding) -> str:
