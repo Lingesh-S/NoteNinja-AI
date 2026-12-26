@@ -31,6 +31,9 @@ _MIN_FUZZY_TERM_LENGTH = 4
 _NEEDS_EVIDENCE = frozenset({"covered", "partial", "conflict"})
 _NEEDS_NOTES_QUOTE = frozenset({"partial", "conflict"})
 
+# The notes are sent as "L42: timeout -> cwnd halves", and models often copy the label.
+_LINE_LABEL = re.compile(r"(?:^|[;,\n])\s*L\d+:", re.IGNORECASE)
+
 
 @dataclass(frozen=True)
 class QuoteMatch:
@@ -230,7 +233,17 @@ def check_verdict(point: TeachingPoint, verdict: Verdict, notes: Notes, threshol
 
 
 def _quote_in_lines(quote: str, lines: Sequence[str], threshold: int) -> bool:
+    """Whether the cited lines contain the quote, with or without the labels they were sent with."""
+    unlabelled = _LINE_LABEL.sub(" ", quote)
+    return _matches_lines(quote, lines, threshold) or (
+        unlabelled != quote and _matches_lines(unlabelled, lines, threshold)
+    )
+
+
+def _matches_lines(quote: str, lines: Sequence[str], threshold: int) -> bool:
     wanted = normalize(quote).text
+    if not wanted:
+        return False
     candidates = [normalize(line).text for line in lines]
     candidates.append(" ".join(candidates))  # a quote may run across the cited lines
     for candidate in candidates:

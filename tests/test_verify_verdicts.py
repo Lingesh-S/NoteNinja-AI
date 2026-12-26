@@ -1,3 +1,5 @@
+import pytest
+
 from noteninja.domain import Finding, Label, Notes, TeachingPoint, Verdict
 from noteninja.notes import parse_note_lines
 from noteninja.pipeline.verify import check_verdict
@@ -188,3 +190,41 @@ def test_bad_anchor_cleared_but_fix_kept() -> None:
     assert finding.verdict is not None
     assert finding.verdict.suggested_fix == "ssthresh = cwnd / 2 on loss"
     assert finding.verdict.fix_anchor_line is None
+
+
+@pytest.mark.parametrize(
+    "quote",
+    [
+        "L2: timeout -> cwnd halves",
+        "L2: timeout -> cwnd halves; L3: timer doubles",
+        "l2:timeout -> cwnd halves\nL3: timer doubles",
+    ],
+)
+def test_line_labels_in_the_quote_are_ignored(quote: str) -> None:
+    # The notes are sent as "L2: timeout -> cwnd halves", and models often copy the label too.
+    lines = notes("# Loss\ntimeout -> cwnd halves\ntimer doubles\n")
+    finding = check_verdict(point(), verdict("conflict", (2, 3), quote), lines, 90)
+    assert check(finding, "notes_quote_matches")
+    assert finding.placement == "main"
+
+
+def test_label_does_not_excuse_an_invented_quote() -> None:
+    lines = notes("# Loss\ntimeout -> cwnd halves\n")
+    invented = verdict("conflict", (2,), "L2: timeout -> cwnd drops to one")
+    assert check_verdict(point(), invented, lines, 90).placement == "dropped"
+    assert (
+        check_verdict(point(), verdict("conflict", (2,), "L2:"), lines, 90).placement == "dropped"
+    )
+
+
+def test_notes_that_really_contain_a_label_still_match() -> None:
+    lines = notes("caches\nL2: shared by all cores\n")
+    finding = check_verdict(point(), verdict("covered", (2,), "L2: shared by all cores"), lines, 90)
+    assert finding.placement == "main"
+
+
+def test_label_on_a_single_cited_line() -> None:
+    # Seen in a real review: three correct conflicts were dropped because of the label.
+    lines = notes("# Loss\ntimeout -> cwnd halves\n")
+    quoted = verdict("conflict", (2,), "L2: timeout -> cwnd halves")
+    assert check_verdict(point(), quoted, lines, 90).placement == "main"
