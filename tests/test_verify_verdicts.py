@@ -224,7 +224,8 @@ def test_notes_that_really_contain_a_label_still_match() -> None:
 
 
 def test_label_on_a_single_cited_line() -> None:
-    # Seen in a real review: three correct conflicts were dropped because of the label.
-    lines = notes("# Loss\ntimeout -> cwnd halves\n")
-    quoted = verdict("conflict", (2,), "L2: timeout -> cwnd halves")
+    # Seen in a real review: three correct conflicts were dropped because of the label. From two
+    # digits on, it is long enough to push a short quote below the threshold.
+    lines = notes("\n" * 22 + "timeout -> cwnd halves\n")
+    quoted = verdict("conflict", (23,), "L23: timeout -> cwnd halves")
     assert check_verdict(point(), quoted, lines, 90).placement == "main"
