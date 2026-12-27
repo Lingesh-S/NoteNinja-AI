@@ -8,13 +8,14 @@ review would be reported as gaps.
 import io
 import re
 from collections.abc import Iterator, Set
+from dataclasses import replace
 from typing import Any
 
 import docx
 from docx.document import Document
 
 from noteninja.errors import InputError
-from noteninja.notes.blocks import WINGDINGS_ARROWS, Block
+from noteninja.notes.blocks import WINGDINGS_ARROWS, Block, reads_as_title
 
 # lxml elements, which have no type information.
 type _Element = Any
@@ -36,6 +37,8 @@ _LIST_DEPTH = re.compile(r"^list (?:bullet|number) (\d)$")
 _CONTENTS = re.compile(r"^toc (?:\d|heading)$")
 _BODY_TEXT_LEVEL = 9
 _MAX_HEADING = 6
+_BOLD_LINE = 0  # stands in for the level of a bold line until the whole document is read
+_OFF = {"0", "false", "off"}
 _SIMPLE_TERM = re.compile(r"^\w*$")
 
 
@@ -45,13 +48,17 @@ def parse_docx(data: bytes, *, name: str) -> tuple[tuple[Block, ...], tuple[str,
         document = docx.Document(io.BytesIO(data))
         body: _Element = document.element.body
         styles = _Styles(document)
+        bold_level = _bold_heading_level(body, styles)
     except Exception as error:  # a damaged file can fail anywhere in the zip and XML libraries
         raise InputError(
             f"{name} isn't a Word file NoteNinja can open. If it has a password, remove it; "
             "if it's an old .doc file, save it as .docx."
         ) from error
 
-    blocks = tuple(_blocks(body, styles))
+    blocks = tuple(
+        replace(block, heading=bold_level) if block.heading == _BOLD_LINE else block
+        for block in _blocks(body, styles)
+    )
     counts = {"image": _count(body, _PICTURES), "footnote": _count(body, {"footnoteReference"})}
     unread = tuple(f"{n} {noun}{'' if n == 1 else 's'}" for noun, n in counts.items() if n)
     if counts["image"] and not any(block.text.strip() for block in blocks):
@@ -103,6 +110,19 @@ class _Styles:
             return depth, self._formats.get((number, level or "0"), "bullet") != "bullet"
         return None
 
+    def is_bold(self, paragraph: _Element) -> bool:
+        """Whether all of a paragraph's own text is bold, by itself or through its style."""
+        styles = (holder for holder in self._chain(paragraph) if holder is not paragraph)
+        inherited = next(
+            (setting for style in styles if (setting := _bold_setting(style)) is not None), False
+        )
+        settings = [
+            inherited if (setting := _bold_setting(run)) is None else setting
+            for run in _runs(paragraph)
+            if _text(run).strip()
+        ]
+        return bool(settings) and all(settings)
+
     def is_contents_entry(self, paragraph: _Element) -> bool:
         """Whether this is a line of the table of contents, which only repeats headings."""
         return any(_CONTENTS.match(_style_name(holder)) for holder in self._chain(paragraph))
@@ -145,6 +165,28 @@ def _value(element: _Element, *path: str) -> str | None:
     return None if found is None else found.get(f"{_W}val")
 
 
+def _bold_setting(holder: _Element) -> bool | None:
+    """Whether a run or style turns bold on or off, or None when it says nothing."""
+    bold = holder.find(f"{_W}rPr/{_W}b")
+    return None if bold is None else bold.get(f"{_W}val") not in _OFF
+
+
+def _bold_heading_level(body: _Element, styles: _Styles) -> int | None:
+    """The level of bold lines that serve as headings: one below the deepest real heading.
+
+    None where most of the text is bold, since bold then says nothing about headings.
+    """
+    deepest = bold = total = 0
+    for paragraph in body.iter(f"{_W}p"):
+        length = len(_text(paragraph).strip())
+        total += length
+        if (level := styles.heading_level(paragraph)) is not None:
+            deepest = max(deepest, level if length else 0)
+        elif styles.is_bold(paragraph):
+            bold += length
+    return min(deepest + 1, _MAX_HEADING) if bold <= total / 2 else None
+
+
 def _style_name(holder: _Element) -> str:
     """A style's name in lower case. Built-in names are English in every version of Word."""
     return (_value(holder, "name") or "").lower() if holder.tag == f"{_W}style" else ""
@@ -169,6 +211,8 @@ def _paragraph(paragraph: _Element, styles: _Styles) -> Iterator[Block]:
     if text.strip():
         heading = styles.heading_level(paragraph)
         item = styles.list_item(paragraph) if heading is None else None
+        if heading is None and item is None and reads_as_title(text) and styles.is_bold(paragraph):
+            heading = _BOLD_LINE
         yield Block(
             text,
             heading=heading,
@@ -199,6 +243,14 @@ def _text_boxes(element: _Element) -> Iterator[_Element]:
             yield child
         elif child.tag not in _SKIPPED:
             yield from _text_boxes(child)
+
+
+def _runs(element: _Element) -> Iterator[_Element]:
+    for child in element.iterchildren("*"):
+        if child.tag == f"{_W}r":
+            yield child
+        elif child.tag not in _SKIPPED:
+            yield from _runs(child)
 
 
 def _text(element: _Element) -> str:

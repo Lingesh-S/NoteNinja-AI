@@ -77,6 +77,59 @@ def test_heading_from_based_on_style(tmp_path: Path) -> None:
     assert texts(read(document, tmp_path)) == ["## Fast retransmit"]
 
 
+def add_bold(document: WordDocument, text: str, style: str | None = None) -> None:
+    document.add_paragraph(style=style).add_run(text).bold = True
+
+
+def test_bold_line_is_heading(tmp_path: Path) -> None:
+    document = Document()
+    document.add_heading("TCP", level=1)
+    add_bold(document, "Loss")
+    document.add_paragraph("two signals tell the sender that something was dropped")
+    add_bold(document, "A bold sentence is only emphasis.")
+    add_bold(document, "timeout", style="List Bullet")
+    document.add_paragraph("cwnd ").add_run("drops").bold = True
+    notes = read(document, tmp_path)
+    assert texts(notes) == [
+        "# TCP",
+        "## Loss",
+        "two signals tell the sender that something was dropped",
+        "A bold sentence is only emphasis.",
+        "- timeout",
+        "cwnd drops",
+    ]
+    assert notes.lines[2].heading_path == ("TCP", "Loss")
+
+
+def test_bold_headings_without_heading_styles(tmp_path: Path) -> None:
+    document = Document()
+    add_bold(document, "Loss")
+    document.add_paragraph("two signals")
+    assert texts(read(document, tmp_path)) == ["# Loss", "two signals"]
+
+
+def test_bold_from_a_style(tmp_path: Path) -> None:
+    document = Document()
+    style = document.styles.add_style("Topic", WD_STYLE_TYPE.PARAGRAPH)
+    style.font.bold = True
+    document.add_paragraph("Loss", style="Topic")
+    document.add_paragraph("two signals")
+    document.add_paragraph(style="Topic").add_run("plain").bold = False
+    assert texts(read(document, tmp_path)) == ["# Loss", "two signals", "plain"]
+
+
+def test_mostly_bold_notes_have_no_bold_headings(tmp_path: Path) -> None:
+    document = Document()
+    add_bold(document, "timeout means cwnd drops")
+    add_bold(document, "then slow start")
+    document.add_paragraph("ok")
+    assert texts(read(document, tmp_path)) == [
+        "timeout means cwnd drops",
+        "then slow start",
+        "ok",
+    ]
+
+
 def test_outline_level_and_body_text_level(tmp_path: Path) -> None:
     document = Document()
     for level, text in ((2, "deep"), (9, "body")):  # Word counts from 0, and 9 is body text

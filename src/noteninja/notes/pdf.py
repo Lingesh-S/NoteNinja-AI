@@ -18,12 +18,11 @@ from pypdf import PageObject, PasswordType, PdfReader
 from pypdf.errors import DependencyError
 
 from noteninja.errors import InputError
-from noteninja.notes.blocks import WINGDINGS_ARROWS, Block
+from noteninja.notes.blocks import WINGDINGS_ARROWS, Block, reads_as_title
 
 _A4 = (595.0, 842.0)
 _HEADING_RATIO = 1.15
 _MAX_SIZED_LEVEL = 3
-_MAX_BOLD_HEADING_WORDS = 12
 _MAX_LINE_GAP = 1.8  # of the font size: about one and a half lines
 _CHAR_WIDTH = 0.5  # of the font size: the average for common text fonts
 _ESTIMATE_TOLERANCE = 0.9  # for a line end worked out from the number of characters
@@ -286,8 +285,7 @@ def _heading_levels(lines: Sequence[_Line]) -> Callable[[_Line], int | None]:
     def level_of(line: _Line) -> int | None:
         if line.size in levels:
             return levels[line.size]
-        titled = not line.marker and not line.text.endswith(".")
-        short = len(line.text.split()) <= _MAX_BOLD_HEADING_WORDS
-        return bold_level if line.bold and bold_stands_out and titled and short else None
+        titled = not line.marker and reads_as_title(line.text)
+        return bold_level if line.bold and bold_stands_out and titled else None
 
     return level_of

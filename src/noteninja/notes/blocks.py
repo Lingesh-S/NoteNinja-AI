@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from noteninja.domain import NoteLine
 
 _INDENT = "  "
+_MAX_TITLE_WORDS = 12
 
 # Word turns a typed --> into a symbol from the Wingdings font.
 WINGDINGS_ARROWS = {0xE0: "->", 0xE8: "=>", 0xDF: "<-", 0xE7: "<=", 0xF3: "<=>"}
@@ -40,6 +41,11 @@ class HeadingStack:
     @property
     def path(self) -> tuple[str, ...]:
         return tuple(title for _, title in self._stack)
+
+
+def reads_as_title(text: str) -> bool:
+    """Whether a bold line is short enough, and unlike a sentence, to be a heading."""
+    return not text.rstrip().endswith(".") and len(text.split()) <= _MAX_TITLE_WORDS
 
 
 def blocks_to_lines(blocks: Iterable[Block]) -> tuple[NoteLine, ...]:
