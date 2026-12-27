@@ -88,7 +88,12 @@ Notes from other apps:
 
 Word files and a PDF printed from a browser are tested with [real exports](tests/fixtures/notes/exports/README.md). Google Docs and OneNote exports are not tested yet, so check that the report quotes your notes correctly.
 
-Prefer Word over PDF when you can choose. A Word file says what is a heading or a list; in a PDF, NoteNinja has to work that out from the layout. In both, a short line in bold counts as a heading. Handwriting, pictures and scanned pages can't be read yet, and the report says when your notes contain some.
+Prefer Word over PDF when you can choose. A Word file says what is a heading or a list; in a PDF, NoteNinja has to work that out from the layout. In both, a short line in bold counts as a heading.
+
+What isn't read:
+
+- **Handwriting, pictures and scanned pages.** The report says when your notes contain some. The exception is ink that an app saved in a PDF as plain drawn lines, which NoteNinja can't tell from a border or a diagram, so the report doesn't mention it.
+- **Columns in a PDF.** Pages with columns side by side, and tables whose cells wrap over several lines, are read straight across, which mixes up the text. Use the Word version of those notes.
 
 A finding points to a line in Markdown and text notes, a page in a PDF, and the heading above the note in a Word file.
 

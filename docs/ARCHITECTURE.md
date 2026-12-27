@@ -41,7 +41,7 @@ NoteNinja-AI/
 │   ├── files.py             # reads input files as UTF-8, with clear errors
 │   ├── text.py              # normalisation with offset mapping
 │   ├── sources/             # lecture readers: captions.py, transcript.py, cleanup.py
-│   ├── notes/               # note readers: markdown.py (.md and .txt), docx.py, pdf.py; blocks.py, places.py
+│   ├── notes/               # note readers: markdown.py (.md and .txt), docx.py, pdf.py; blocks.py, equations.py, places.py
 │   ├── pipeline/            # windowing.py, extract.py, compare.py, verify.py, rank.py, review.py
 │   ├── llm/                 # client.py (interface), ollama_client.py, fake.py, schemas.py
 │   ├── prompts/             # extract.v1.md, compare.v1.md
@@ -146,8 +146,8 @@ sequenceDiagram
   - Readers merge empty or duplicate cues, which auto-captions often produce, and reject files with no usable text.
 - **Note readers** (`notes/`): `.md` and `.txt` become numbered `NoteLine`s. For Markdown, each line records the headings above it, so a report can say *nothing in "Flow control"*. Notion and Google Docs Markdown exports take the same path.
 - **Word and PDF notes** are first turned into `Block`s (heading, list item or paragraph), then written as Markdown lines, so the model sees every format the same way.
-  - `.docx`: python-docx opens the file, but the XML is read directly, because python-docx leaves out equations, tracked insertions, text boxes and content controls. Headings come from heading styles and outline levels; short bold lines count as headings one level below those. A table row becomes one line, unless its cells hold several paragraphs; then the table is treated as a page layout.
-  - `.pdf`: pypdf gives positioned text. Headings come from font size and bold lines, lists from bullets and indents, and wrapped lines are joined when the next word would not have fitted. Repeated headers and footers are dropped.
+  - `.docx`: python-docx opens the file, but the XML is read directly, because python-docx leaves out equations, tracked insertions, text boxes and content controls. Headings come from heading styles and outline levels; short bold lines count as headings one level below those. A table row becomes one line, unless its cells hold several paragraphs; then the table is treated as a page layout. `equations.py` writes equations, superscripts and subscripts on one line, as in `(a+b)/2` or `x_i^2`, because losing a bracket or a power would change what the note says.
+  - `.pdf`: pypdf gives positioned text. Headings come from font size and bold lines, lists from bullets and indents, and wrapped lines are joined when the next word would not have fitted. Line ends and gaps are measured with the font's own letter widths. Repeated headers and footers are dropped. Text boxes and sticky notes added in a PDF viewer are read after the page's own text. Columns are not detected, so side-by-side text is read straight across.
 - Reports say where a note is in terms the reader can use: a line for text, a page for PDF, the heading above it for Word.
 - A small registry maps file extensions to readers, so later formats (images) only add a reader.
 
