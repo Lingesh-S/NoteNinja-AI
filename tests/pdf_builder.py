@@ -5,7 +5,14 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 from pypdf import PdfWriter
-from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+from pypdf.generic import (
+    ArrayObject,
+    DecodedStreamObject,
+    DictionaryObject,
+    FloatObject,
+    NameObject,
+    TextStringObject,
+)
 
 PAGE_WIDTH, PAGE_HEIGHT = 595, 842  # A4 in points
 
@@ -20,7 +27,16 @@ class Text(NamedTuple):
     bold: bool = False
 
 
-def build_pdf(*pages: Sequence[Text], password: str | None = None) -> bytes:
+class Annotation(NamedTuple):
+    """Something added on top of the first page in a PDF viewer, such as "/FreeText"."""
+
+    kind: str
+    text: str = ""
+
+
+def build_pdf(
+    *pages: Sequence[Text], password: str | None = None, annotations: Sequence[Annotation] = ()
+) -> bytes:
     """A PDF with one page per sequence. An empty sequence gives a page without text."""
     writer = PdfWriter()
     for texts in pages:
@@ -42,6 +58,18 @@ def build_pdf(*pages: Sequence[Text], password: str | None = None) -> bytes:
         stream = DecodedStreamObject()
         stream.set_data(b"\n".join(_operators(text) for text in texts))
         page[NameObject("/Contents")] = writer._add_object(stream)
+    if annotations:
+        writer.pages[0][NameObject("/Annots")] = ArrayObject(
+            DictionaryObject(
+                {
+                    NameObject("/Type"): NameObject("/Annot"),
+                    NameObject("/Subtype"): NameObject(annotation.kind),
+                    NameObject("/Rect"): ArrayObject(FloatObject(n) for n in (72, 72, 200, 100)),
+                    NameObject("/Contents"): TextStringObject(annotation.text),
+                }
+            )
+            for annotation in annotations
+        )
     if password is not None:
         writer.encrypt(password, algorithm="RC4-128")  # needs no extra crypto package
     buffer = io.BytesIO()

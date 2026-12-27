@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from pdf_builder import Text, build_pdf
+from pdf_builder import Annotation, Text, build_pdf
 
 from noteninja.domain import Notes
 from noteninja.errors import InputError
@@ -9,7 +9,7 @@ from noteninja.notes import read_notes
 from noteninja.notes.pdf import TextRun, runs_to_blocks
 
 BULLET = "\u2022"
-LONG = "a full line of ordinary notes that reaches most of the way across the page"
+LONG = "a full line of ordinary notes that really does reach the margin on the right side of a page"
 
 
 def read(data: bytes, folder: Path) -> Notes:
@@ -204,3 +204,111 @@ def test_measured_width_beats_the_estimate() -> None:
     sizes = {1: (612.0, 792.0)}
     assert len(runs_to_blocks([heading, *apart], sizes)) == 3
     assert len(runs_to_blocks([heading, *wrapped], sizes)) == 2
+
+
+def test_superscripts_and_subscripts() -> None:
+    runs = [
+        TextRun(1, 72, 800, 11, False, "x", end=78),
+        TextRun(1, 78, 797, 7, False, "i", end=80),
+        TextRun(1, 82, 800, 11, False, "= 2", end=100),
+        TextRun(1, 100, 804, 7, False, "10", end=107),
+        TextRun(1, 109, 800, 11, False, "after the 1", end=160),
+        TextRun(1, 160, 804, 7, False, "st", end=166),
+        TextRun(1, 168, 800, 11, False, "loss", end=190),
+        TextRun(1, 72, 785, 11, False, "next", end=95),
+    ]
+    assert [block.text for block in runs_to_blocks(runs)] == [
+        "x_i = 2^10 after the 1st loss",
+        "next",
+    ]
+
+
+def test_table_cells_are_not_glued_together() -> None:
+    measured = [
+        TextRun(1, 72, 800, 11, False, "timeout", end=110),
+        TextRun(1, 200, 800, 11, False, "cwnd = 1", end=245),
+        TextRun(1, 72, 780, 11, False, "du", end=84),
+        TextRun(1, 84.2, 780, 11, True, "p ACK", end=115),
+    ]
+    assert [block.text for block in runs_to_blocks(measured)] == ["timeout cwnd = 1", "dup ACK"]
+    unmeasured = [
+        TextRun(1, 72, 800, 11, False, "timeout"),
+        TextRun(1, 200, 800, 11, False, "cwnd = 1"),
+    ]
+    assert runs_to_blocks(unmeasured)[0].text == "timeout cwnd = 1"
+
+
+def test_partly_bold_paragraph_that_wraps(tmp_path: Path) -> None:
+    page = [
+        Text(72, 800, 11, LONG),
+        Text(72, 786, 11, "halves the window", bold=True),
+        Text(72, 760, 11, "next note"),
+    ]
+    assert texts(read(build_pdf(page), tmp_path)) == [f"{LONG} halves the window", "next note"]
+
+
+def test_numbered_headings_at_the_top_of_pages_are_kept(tmp_path: Path) -> None:
+    pages = [
+        [
+            Text(72, 815, 9, "TCP notes", bold=True),
+            Text(72, 790, 16, f"Lecture {number}"),
+            Text(72, 740, 11, f"about topic {number}"),
+        ]
+        for number in (1, 2)
+    ]
+    assert texts(read(build_pdf(*pages), tmp_path)) == [
+        "# Lecture 1",
+        "about topic 1",
+        "# Lecture 2",
+        "about topic 2",
+    ]
+
+
+def test_typed_annotations_are_read_and_ink_is_named(tmp_path: Path) -> None:
+    first, second = [Text(72, 800, 11, "slide text")], [Text(72, 800, 11, "page two")]
+    data = build_pdf(
+        first,
+        second,
+        annotations=[
+            Annotation("/FreeText", "cwnd = 1\rafter a timeout"),
+            Annotation("/Text", "ask about RTT"),
+            Annotation("/Ink"),
+            Annotation("/Link", "ignored"),
+        ],
+    )
+    notes = read(data, tmp_path)
+    assert texts(notes) == [
+        "slide text",
+        "cwnd = 1",
+        "after a timeout",
+        "ask about RTT",
+        "page two",
+    ]
+    assert [line.page for line in notes.lines] == [1, 1, 1, 1, 2]
+    assert notes.unread == ("1 drawing",)
+
+
+def test_only_annotations(tmp_path: Path) -> None:
+    notes = read(build_pdf([], annotations=[Annotation("/FreeText", "cwnd = 1")]), tmp_path)
+    assert texts(notes) == ["cwnd = 1"]
+    assert notes.unread == ()
+
+
+def test_text_is_measured_with_the_fonts_own_widths(tmp_path: Path) -> None:
+    # In Helvetica "iiii" is four narrow letters and "WWWW" four wide ones. At 10 points they end
+    # at 80.9 and 109.8, so the same start is a new column for one and the same word for the other.
+    page = [
+        Text(72, 800, 10, "iiii"),
+        Text(110, 800, 10, "next"),
+        Text(72, 780, 10, "WWWW"),
+        Text(110, 780, 10, "next", bold=True),
+    ]
+    assert texts(read(build_pdf(page), tmp_path)) == ["iiii next", "WWWWnext"]
+
+
+def test_unknown_font_widths_fall_back_to_an_estimate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("noteninja.notes.pdf._text_width", lambda font: None)
+    page = [Text(72, 800, 11, LONG), Text(72, 786, 11, "and then wraps"), Text(72, 772, 11, "next")]
+    assert texts(read(build_pdf(page), tmp_path)) == [f"{LONG} and then wraps", "next"]
