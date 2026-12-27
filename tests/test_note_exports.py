@@ -15,6 +15,9 @@ ROOT = Path(__file__).parent.parent
 EXPORTS_DIR = Path(__file__).parent / "fixtures" / "notes" / "exports"
 EXPORTS = sorted(path.name for path in EXPORTS_DIR.iterdir() if path.suffix in (".docx", ".pdf"))
 SOURCE = ROOT / "examples" / "tcp-congestion" / "notes.md"
+# Pasted into Word with merged formatting, which leaves headings as bold text of one size. The
+# title and the sections can't be told apart, so they are read as headings of the same level.
+ONE_LEVEL = {"word.docx", "word.pdf"}
 _MARKER = re.compile(r"^\s*(?:[-*+]|\d+\.|#+)\s+")
 
 
@@ -26,6 +29,8 @@ def plain(line: NoteLine) -> str:
 def test_export_matches_markdown(name: str) -> None:
     expected = {plain(line): line.heading_path for line in read_notes(SOURCE).lines if plain(line)}
     actual = {plain(line): line.heading_path for line in read_notes(EXPORTS_DIR / name).lines}
+    if name in ONE_LEVEL:
+        expected = {text: path[-1:] for text, path in expected.items()}
     missing = expected.keys() - actual.keys()
     assert not missing
     assert {text: actual[text] for text in expected} == expected
@@ -35,8 +40,9 @@ def test_export_matches_markdown(name: str) -> None:
 def test_exports_have_no_personal_metadata(name: str) -> None:
     path = EXPORTS_DIR / name
     if path.suffix == ".pdf":
-        info = PdfReader(path).metadata
-        assert info is None or not info.author
+        reader = PdfReader(path)
+        assert reader.metadata is None or not reader.metadata.author
+        assert reader.xmp_metadata is None or not reader.xmp_metadata.dc_creator
         return
     with zipfile.ZipFile(path) as package:
         for part in ("docProps/core.xml", "docProps/app.xml"):
