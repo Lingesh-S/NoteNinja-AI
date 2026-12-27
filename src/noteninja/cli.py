@@ -61,7 +61,7 @@ def review(
     lecture: Annotated[
         Path, typer.Argument(help="Lecture captions or transcript (.vtt, .srt or .txt).")
     ],
-    notes: Annotated[Path, typer.Argument(help="Your notes (.md, .markdown or .txt).")],
+    notes: Annotated[Path, typer.Argument(help="Your notes (.md, .txt, .docx or .pdf).")],
     out: Annotated[
         Path | None, typer.Option("--out", help="Where to write the Markdown review.")
     ] = None,

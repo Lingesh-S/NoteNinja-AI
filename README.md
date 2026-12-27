@@ -4,7 +4,7 @@
 
 **Your notes, reviewed.** NoteNinja compares the notes you took with the lecture you took them from. It shows what you missed and what you wrote down differently, and links every finding to the moment in the recording. Later phases add a drill on just those gaps. Everything runs on your own computer with free, open-source models.
 
-> **Status: Phase 1 done.** The command-line review works on lecture captions and Markdown or text notes, and four open models are benchmarked. The results don't meet the accuracy targets yet. See the [benchmark](#benchmark) and [roadmap](docs/ROADMAP.md).
+> **Status: Phase 1 done.** The command-line review compares lecture captions with Markdown, text, Word or PDF notes, and four open models are benchmarked. The results don't meet the accuracy targets yet. See the [benchmark](#benchmark) and [roadmap](docs/ROADMAP.md).
 
 ## Why
 
@@ -78,7 +78,19 @@ This writes `notes.review.md` and `notes.review.json` to the current folder. On 
 | Input | Formats |
 |---|---|
 | Lecture | WebVTT captions (`.vtt`), SubRip captions (`.srt`), or a transcript (`.txt`) with a `[mm:ss]` or `[hh:mm:ss]` time at the start of each line |
-| Notes | Markdown (`.md`, `.markdown`) or plain text (`.txt`), including Markdown exported from Notion or Google Docs |
+| Notes | Markdown (`.md`, `.markdown`), plain text (`.txt`), Word (`.docx`) or typed PDF (`.pdf`) |
+
+Notes from other apps:
+
+- **Notion:** export the page as Markdown.
+- **Google Docs:** download as Word, Markdown or PDF.
+- **OneNote:** export the page as Word or PDF.
+
+Word files and a PDF printed from a browser are tested with [real exports](tests/fixtures/notes/exports/README.md). Google Docs and OneNote exports are not tested yet, so check that the report quotes your notes correctly.
+
+Prefer Word over PDF when you can choose. A Word file says what is a heading or a list; in a PDF, NoteNinja has to work that out from the layout. In both, a short line in bold counts as a heading. Handwriting, pictures and scanned pages can't be read yet, and the report says when your notes contain some.
+
+A finding points to a line in Markdown and text notes, a page in a PDF, and the heading above the note in a Word file.
 
 | Option | What it does |
 |---|---|
@@ -135,7 +147,7 @@ uv run python -m evals report
 | Phase | What you get | Status |
 |---|---|---|
 | 1 | Review captions (`.vtt`, `.srt`) against Markdown or text notes from the command line; evaluation harness; open-model benchmark | Done |
-| 2 | Audio and video with local transcription; Word and PDF notes, covering Word, Google Docs and OneNote exports | Planned |
+| 2 | Audio and video with local transcription; Word and PDF notes, covering Word, Google Docs and OneNote exports | Word and PDF in review, audio next |
 | 3 | Local review UI: jump to each moment, accept suggested fixes | Planned |
 | 4 | Handwritten notes and slides | Planned |
 | 5 | Gap drills with spaced repetition and Anki export | Planned |
