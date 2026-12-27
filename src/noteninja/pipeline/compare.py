@@ -94,7 +94,8 @@ def compare_points(
                 "seed": settings.seed,
                 "num_ctx": settings.context_tokens,
                 "think": False,
-                "notes_sha256": notes.sha256,
+                # The lines, not the file: a better Word or PDF reader changes only the lines.
+                "notes": rendered_notes,
                 "points": [[p.id, p.summary, p.quote] for p in batch],
             }
         )

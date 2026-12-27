@@ -19,7 +19,7 @@ Every phase must leave the project releasable: no half-built features on the mai
 |---|---|---|
 | 0 | Concept, architecture and roadmap | Done |
 | 1 | MVP: review captions against Markdown or text notes | Done |
-| 2 | Audio, video and typed note formats | Planned |
+| 2 | Audio, video and typed note formats | Word and PDF in review, audio next |
 | 3 | Review UI | Planned |
 | 4 | Handwriting and slides | Planned |
 | 5 | Gap drills | Planned |
@@ -113,7 +113,7 @@ Every phase must leave the project releasable: no half-built features on the mai
 **Deliverables:**
 - Media and document readers.
 - Synthetic test audio, generated from the synthetic lectures with an open-source text-to-speech tool.
-- Sample exports from Word, Google Docs and OneNote, made from the synthetic notes.
+- Sample exports from Word, Google Docs and OneNote, made from the synthetic notes. *Word and a browser PDF are done; Google Docs and OneNote are still to do.*
 - Windows GPU setup notes.
 
 **Done criteria:**

@@ -3,6 +3,7 @@
 import re
 
 from noteninja.domain import NoteLine
+from noteninja.notes.blocks import HeadingStack
 from noteninja.text import split_lines
 
 _HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$")
@@ -16,7 +17,7 @@ def parse_note_lines(text: str, *, markdown: bool) -> tuple[NoteLine, ...]:
     count as headings.
     """
     lines: list[NoteLine] = []
-    stack: list[tuple[int, str]] = []
+    headings = HeadingStack()
     fence: str | None = None
     for number, raw in enumerate(split_lines(text), start=1):
         if markdown:
@@ -25,10 +26,6 @@ def parse_note_lines(text: str, *, markdown: bool) -> tuple[NoteLine, ...]:
                 marker = fence_match.group(1)[0]
                 fence = marker if fence is None else (None if marker == fence else fence)
             elif fence is None and (heading := _HEADING.match(raw)):
-                level = len(heading.group(1))
-                while stack and stack[-1][0] >= level:
-                    stack.pop()
-                stack.append((level, heading.group(2)))
-        path = tuple(title for _, title in stack)
-        lines.append(NoteLine(number=number, text=raw, heading_path=path))
+                headings.enter(len(heading.group(1)), heading.group(2))
+        lines.append(NoteLine(number=number, text=raw, heading_path=headings.path))
     return tuple(lines)

@@ -41,7 +41,7 @@ NoteNinja-AI/
 │   ├── files.py             # reads input files as UTF-8, with clear errors
 │   ├── text.py              # normalisation with offset mapping
 │   ├── sources/             # lecture readers: captions.py, transcript.py, cleanup.py
-│   ├── notes/               # note readers: markdown.py (handles .md and .txt)
+│   ├── notes/               # note readers: markdown.py (.md and .txt), docx.py, pdf.py; blocks.py, equations.py, places.py
 │   ├── pipeline/            # windowing.py, extract.py, compare.py, verify.py, rank.py, review.py
 │   ├── llm/                 # client.py (interface), ollama_client.py, fake.py, schemas.py
 │   ├── prompts/             # extract.v1.md, compare.v1.md
@@ -72,8 +72,8 @@ All core types are immutable Pydantic models in `domain.py`. Times are seconds a
 | `Segment` | `index`, `start`, `end`, `text` | One caption cue or transcript line |
 | `Transcript` | `source`, `segments`, `sha256` | Validated: segments sorted by start time and numbered in order, never empty. Readers clip overlapping cues |
 | `Window` | `id`, `start`, `end`, `first_segment`, `last_segment`, `text`, `segment_offsets` | A slice of the transcript sent to the model. `segment_offsets` maps each position in `text` back to its segment |
-| `NoteLine` | `number`, `text`, `heading_path` | `heading_path` is the chain of Markdown headings above the line |
-| `Notes` | `source`, `lines`, `sha256` | Blank lines are kept so line numbers match the file |
+| `NoteLine` | `number`, `text`, `heading_path`, `page` | `heading_path` is the chain of headings above the line; `page` is set for PDFs |
+| `Notes` | `source`, `lines`, `sha256`, `numbering`, `unread` | For text files, blank lines are kept so line numbers match the file. For Word and PDF, each paragraph is a line. `unread` names what held no readable text, such as `2 images` |
 | `TeachingPoint` | `id`, `window_id`, `summary`, `quote`, `key_terms`, `importance`, `start`, `end`, `quote_score`, `span` | `quote`, `span`, `start` and `end` are filled in by the verifier from where the quote was found, never by the model |
 | `Verdict` | `point_id`, `label`, `note_lines`, `notes_quote`, `explanation`, `suggested_fix`, `fix_anchor_line` | `label` is `covered`, `partial`, `missed` or `conflict` |
 | `Finding` | `point`, `verdict`, `placement`, `score`, `checks` | `score` is severity × importance; `checks` records each check's result. `verdict` is empty when the model gave none |
@@ -145,7 +145,11 @@ sequenceDiagram
   - `.txt` transcripts with `[mm:ss]` or `[hh:mm:ss]` line prefixes go through a small parser.
   - Readers merge empty or duplicate cues, which auto-captions often produce, and reject files with no usable text.
 - **Note readers** (`notes/`): `.md` and `.txt` become numbered `NoteLine`s. For Markdown, each line records the headings above it, so a report can say *nothing in "Flow control"*. Notion and Google Docs Markdown exports take the same path.
-- A small registry maps file extensions to readers, so later formats (`.docx`, `.pdf`, images) only add a reader.
+- **Word and PDF notes** are first turned into `Block`s (heading, list item or paragraph), then written as Markdown lines, so the model sees every format the same way.
+  - `.docx`: python-docx opens the file, but the XML is read directly, because python-docx leaves out equations, tracked insertions, text boxes and content controls. Headings come from heading styles and outline levels; short bold lines count as headings one level below those. A table row becomes one line, unless its cells hold several paragraphs; then the table is treated as a page layout. `equations.py` writes equations, superscripts and subscripts on one line, as in `(a+b)/2` or `x_i^2`, because losing a bracket or a power would change what the note says.
+  - `.pdf`: pypdf gives positioned text. Headings come from font size and bold lines, lists from bullets and indents, and wrapped lines are joined when the next word would not have fitted. Line ends and gaps are measured with the font's own letter widths. Repeated headers and footers are dropped. Text boxes and sticky notes added in a PDF viewer are read after the page's own text. Columns are not detected, so side-by-side text is read straight across.
+- Reports say where a note is in terms the reader can use: a line for text, a page for PDF, the heading above it for Word.
+- A small registry maps file extensions to readers, so later formats (images) only add a reader.
 
 ### 4.2 Windowing
 
@@ -396,7 +400,7 @@ The interfaces above stay fixed; later phases add modules.
 
 | Phase | New modules | Notes |
 |---|---|---|
-| 2 | `sources/media.py`, `notes/docx.py`, `notes/pdf.py` | faster-whisper with word timestamps turns audio or video into `Segment`s (optional `audio` extra), and the transcript is cached. `.docx` via python-docx and typed `.pdf` via pypdf become `NoteLine`s with headings |
+| 2 | `sources/media.py` | faster-whisper with word timestamps turns audio or video into `Segment`s (optional `audio` extra), and the transcript is cached. The Word and PDF readers are done |
 | 3 | `ui/` | FastAPI app started by `noteninja ui`, with Jinja2 templates and htmx served locally. Media is served with HTTP range requests so the player can jump to any timestamp. An apply-fix service writes to Markdown notes with backups. Tested with Playwright |
 | 4 | `notes/handwriting.py`, `sources/slides.py` | Page images go to the vision model, which returns a structured transcription with a confidence per line; you confirm unsure words before reviewing. Slides are read with pypdf, so findings can cite a slide number |
 | 5 | `drills/` | Questions generated from findings, checked against the lecture quote, scheduled with FSRS in SQLite, and exportable to Anki |

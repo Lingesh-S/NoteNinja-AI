@@ -18,6 +18,7 @@ from noteninja.domain import (
     Verdict,
     Window,
 )
+from noteninja.notes.places import places
 from noteninja.text import normalize, word_count
 
 MIN_QUOTE_WORDS = 4
@@ -29,6 +30,9 @@ _KEY_TERM_SIMILARITY = 90
 _MIN_FUZZY_TERM_LENGTH = 4
 _NEEDS_EVIDENCE = frozenset({"covered", "partial", "conflict"})
 _NEEDS_NOTES_QUOTE = frozenset({"partial", "conflict"})
+
+# The notes are sent as "L42: timeout -> cwnd halves", and models often copy the label.
+_LINE_LABEL = re.compile(r"(?:^|[;,\n])\s*L\d+:", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -201,7 +205,7 @@ def check_verdict(point: TeachingPoint, verdict: Verdict, notes: Notes, threshol
         CheckResult(
             name="absence_check",
             passed=not term_lines,
-            detail=_on_lines("key terms appear", term_lines) if term_lines else "",
+            detail=f"key terms appear {places(notes, term_lines)}" if term_lines else "",
         )
     )
 
@@ -228,14 +232,18 @@ def check_verdict(point: TeachingPoint, verdict: Verdict, notes: Notes, threshol
     return Finding(point=point, verdict=cleaned, placement=placement, score=0, checks=tuple(checks))
 
 
-def _on_lines(prefix: str, numbers: Sequence[int]) -> str:
-    """Such as "key terms appear on line 7" or "key terms appear on lines 7, 12"."""
-    noun = "line" if len(numbers) == 1 else "lines"
-    return f"{prefix} on {noun} {', '.join(str(n) for n in numbers)}"
-
-
 def _quote_in_lines(quote: str, lines: Sequence[str], threshold: int) -> bool:
+    """Whether the cited lines contain the quote, with or without the labels they were sent with."""
+    unlabelled = _LINE_LABEL.sub(" ", quote)
+    return _matches_lines(quote, lines, threshold) or (
+        unlabelled != quote and _matches_lines(unlabelled, lines, threshold)
+    )
+
+
+def _matches_lines(quote: str, lines: Sequence[str], threshold: int) -> bool:
     wanted = normalize(quote).text
+    if not wanted:
+        return False
     candidates = [normalize(line).text for line in lines]
     candidates.append(" ".join(candidates))  # a quote may run across the cited lines
     for candidate in candidates:

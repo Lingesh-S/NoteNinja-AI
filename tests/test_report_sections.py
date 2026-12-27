@@ -90,3 +90,48 @@ def test_summary_counts_are_grammatical(planted: Review) -> None:
     assert "**1 teaching point:** 0 covered, 0 partial, 1 missed, 0 conflict." in text
     assert "0 findings dropped by checks." in text
     assert "not checked" not in text.split("## ")[0]
+
+
+def relocated(review: Review, *, page: int | None = None, numbering: str = "line") -> Review:
+    """The same review, as if the notes came from a PDF (page) or a Word file (paragraph)."""
+    lines = tuple(line.model_copy(update={"page": page}) for line in review.notes.lines)
+    notes = review.notes.model_copy(update={"lines": lines, "numbering": numbering})
+    return review.model_copy(update={"notes": notes})
+
+
+def test_pdf_notes_are_cited_by_page(planted: Review) -> None:
+    text = render_markdown(relocated(planted, page=2))
+    assert '- Your notes: page 2: "timeout -> window halves"' in text
+    assert '- Suggested: page 2: "timeout -> window drops to 1 segment' in text
+    assert '- Your notes: nothing in "Loss" (page 2)' in text
+    assert (
+        '- Suggested: page 2, after "timeout -> window halves": "3 duplicate ACKs -> fast' in text
+    )
+    assert "line 7" not in text
+
+
+def test_word_notes_are_cited_by_heading(planted: Review) -> None:
+    text = render_markdown(relocated(planted, numbering="paragraph"))
+    assert '- Your notes: under "Loss": "timeout -> window halves"' in text
+    assert '- Your notes: nothing in "Loss"\n' in text
+    assert '- Suggested: under "Loss", after "timeout -> window halves": "3 duplicate ACKs' in text
+    assert "line 7" not in text
+
+
+def test_cited_word_heading_has_no_markdown_marker(planted: Review) -> None:
+    conflict = by_id(planted, "w0-p1")
+    assert conflict.verdict is not None
+    cited = conflict.model_copy(
+        update={"verdict": conflict.verdict.model_copy(update={"note_lines": (6,)})}
+    )
+    word = relocated(with_findings(planted, cited), numbering="paragraph")
+    assert '- Your notes: under "Loss": "Loss"' in render_markdown(word)
+    assert '- Your notes: line 6: "## Loss"' in render_markdown(with_findings(planted, cited))
+
+
+def test_unread_parts_are_named_in_the_header(planted: Review) -> None:
+    notes = planted.notes.model_copy(update={"unread": ("2 images", "page 3")})
+    text = render_markdown(planted.model_copy(update={"notes": notes}))
+    assert (
+        "- Not read from your notes: 2 images, page 3. Points written there may show as missed.\n"
+    ) in text.split("## ")[0]
