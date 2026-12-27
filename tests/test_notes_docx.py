@@ -209,12 +209,91 @@ def run(text: str) -> str:
         (f"<m:sSup><m:e>{run('2')}</m:e><m:sup>{run('n+1')}</m:sup></m:sSup>", "2^(n+1)"),
         (f"<m:f><m:num>{run('a+b')}</m:num><m:den>{run('2')}</m:den></m:f>", "(a+b)/2"),
         (f"<m:rad><m:deg/><m:e>{run('n')}</m:e></m:rad>", "sqrt(n)"),
+        (f"<m:rad><m:deg>{run('3')}</m:deg><m:e>{run('n')}</m:e></m:rad>", "root_3(n)"),
+        (f"{run('P')}<m:d><m:e>{run('A|B')}</m:e></m:d>{run('=1')}", "P(A|B)=1"),
+        (f"<m:d><m:e>{run('a')}</m:e><m:e>{run('b')}</m:e></m:d>", "(a|b)"),
+        (
+            '<m:d><m:dPr><m:begChr m:val="|"/><m:endChr m:val="|"/></m:dPr>'
+            f"<m:e>{run('x')}</m:e></m:d>",
+            "|x|",
+        ),
+        (
+            f"<m:f><m:num><m:d><m:e>{run('a+b')}</m:e></m:d></m:num>"
+            f"<m:den>{run('2')}</m:den></m:f>",
+            "(a+b)/2",
+        ),
+        (
+            f"<m:f><m:num><m:d><m:e>{run('a')}</m:e></m:d><m:d><m:e>{run('b')}</m:e></m:d></m:num>"
+            f"<m:den>{run('2')}</m:den></m:f>",
+            "((a)(b))/2",
+        ),
+        (
+            f'<m:nary><m:naryPr><m:chr m:val="\u2211"/></m:naryPr><m:sub>{run("i=1")}</m:sub>'
+            f"<m:sup>{run('n')}</m:sup><m:e>{run('i')}</m:e></m:nary>",
+            "\u2211_(i=1)^n i",
+        ),
+        (
+            f"<m:nary><m:sub>{run('0')}</m:sub><m:sup>{run('1')}</m:sup>"
+            f"<m:e>{run('x')}</m:e></m:nary>",
+            "\u222b_0^1 x",
+        ),
+        (
+            f"<m:func><m:fName><m:limLow><m:e>{run('lim')}</m:e><m:lim>{run('n')}</m:lim>"
+            f"</m:limLow></m:fName><m:e>{run('f')}</m:e></m:func>",
+            "lim_n f",
+        ),
+        (
+            f'<m:bar><m:barPr><m:pos m:val="top"/></m:barPr><m:e>{run("A")}</m:e></m:bar>',
+            "bar(A)",
+        ),
+        (f"<m:acc><m:e>{run('p')}</m:e></m:acc>", "hat(p)"),
+        (
+            "<m:m>"
+            + "".join(
+                f"<m:mr><m:e>{run(a)}</m:e><m:e>{run(b)}</m:e></m:mr>" for a, b in ("12", "34")
+            )
+            + "</m:m>",
+            "[1, 2; 3, 4]",
+        ),
+        (f"<m:eqArr><m:e>{run('x=1')}</m:e><m:e>{run('y=2')}</m:e></m:eqArr>", "x=1; y=2"),
     ],
 )
 def test_equations(inner: str, expected: str, tmp_path: Path) -> None:
     document = Document()
     add_xml(document, math(inner))
     assert texts(read(document, tmp_path)) == [expected]
+
+
+def add_scripts(document: WordDocument, *pieces: tuple[str, str]) -> None:
+    """A paragraph of runs, each "" for normal text, "superscript" or "subscript"."""
+    runs = "".join(
+        f'<w:r><w:rPr><w:vertAlign w:val="{align or "baseline"}"/></w:rPr>'
+        f'<w:t xml:space="preserve">{text}</w:t></w:r>'
+        for text, align in pieces
+    )
+    add_xml(document, f"<w:p>{runs}</w:p>")
+
+
+def test_superscripts_and_subscripts(tmp_path: Path) -> None:
+    up, down = "superscript", "subscript"
+    document = Document()
+    add_scripts(document, ("2", ""), ("1", up), ("0", up), (" = 1024", ""))
+    add_scripts(document, ("O(n", ""), ("2 ", up), ("log n)", ""))
+    add_scripts(document, ("x", ""), ("i", down), (" and e", ""), ("n+1", up))
+    add_scripts(document, ("the 1", ""), ("st", up), (" and 4", ""), ("th", up), (" loss", ""))
+    assert texts(read(document, tmp_path)) == [
+        "2^10 = 1024",
+        "O(n^2 log n)",
+        "x_i and e^(n+1)",
+        "the 1st and 4th loss",
+    ]
+
+
+def test_symbol_font(tmp_path: Path) -> None:
+    document = Document()
+    symbols = "".join(f'<w:sym w:font="Symbol" w:char="F0{code}"/>' for code in ("61", "A3", "AE"))
+    add_xml(document, f"<w:p><w:r><w:t>x</w:t>{symbols}<w:t>y</w:t></w:r></w:p>")
+    assert texts(read(document, tmp_path)) == ["x\u03b1\u2264->y"]
 
 
 def test_word_arrows(tmp_path: Path) -> None:
@@ -290,3 +369,9 @@ def test_unread_footnotes(tmp_path: Path) -> None:
     document = Document()
     add_xml(document, '<w:p><w:r><w:t>RTT</w:t><w:footnoteReference w:id="2"/></w:r></w:p>')
     assert read(document, tmp_path).unread == ("1 footnote",)
+
+
+def test_unread_endnotes(tmp_path: Path) -> None:
+    document = Document()
+    add_xml(document, '<w:p><w:r><w:t>RTT</w:t><w:endnoteReference w:id="2"/></w:r></w:p>')
+    assert read(document, tmp_path).unread == ("1 endnote",)

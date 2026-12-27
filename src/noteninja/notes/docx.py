@@ -9,6 +9,8 @@ import io
 import re
 from collections.abc import Iterator, Set
 from dataclasses import replace
+from itertools import groupby
+from operator import itemgetter
 from typing import Any
 
 import docx
@@ -16,6 +18,7 @@ from docx.document import Document
 
 from noteninja.errors import InputError
 from noteninja.notes.blocks import WINGDINGS_ARROWS, Block, reads_as_title
+from noteninja.notes.equations import equation, script
 
 # lxml elements, which have no type information.
 type _Element = Any
@@ -39,7 +42,21 @@ _BODY_TEXT_LEVEL = 9
 _MAX_HEADING = 6
 _BOLD_LINE = 0  # stands in for the level of a bold line until the whole document is read
 _OFF = {"0", "false", "off"}
-_SIMPLE_TERM = re.compile(r"^\w*$")
+_SCRIPTS = {"superscript": "^", "subscript": "_"}
+# Word's Insert Symbol stores these characters by their place in the Symbol font.
+_SYMBOL_FONT = {
+    **dict(enumerate("ΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥςΩΞΨΖ", 0x41)),
+    **dict(enumerate("αβχδεφγηιϕκλμνοπθρστυϖωξψζ", 0x61)),
+    **dict(
+        zip(
+            bytes.fromhex("2224A3A5B0B1B3B4B5B6B8B9BABBC7C8CCCED1D5D6D7D8D9DAE5F2"),
+            "∀∃≤∞°±≥×∝∂÷≠≡≈∩∪⊂∈∇∏√⋅¬∧∨∑∫",  # noqa: RUF001
+            strict=True,
+        )
+    ),
+    **{0xAB: "<->", 0xAC: "<-", 0xAE: "->", 0xDB: "<=>", 0xDE: "=>"},
+}
+_SYMBOLS = {"wingdings": WINGDINGS_ARROWS, "symbol": _SYMBOL_FONT}
 
 
 def parse_docx(data: bytes, *, name: str) -> tuple[tuple[Block, ...], tuple[str, ...]]:
@@ -59,7 +76,11 @@ def parse_docx(data: bytes, *, name: str) -> tuple[tuple[Block, ...], tuple[str,
         replace(block, heading=bold_level) if block.heading == _BOLD_LINE else block
         for block in _blocks(body, styles)
     )
-    counts = {"image": _count(body, _PICTURES), "footnote": _count(body, {"footnoteReference"})}
+    counts = {
+        "image": _count(body, _PICTURES),
+        "footnote": _count(body, {"footnoteReference"}),
+        "endnote": _count(body, {"endnoteReference"}),
+    }
     unread = tuple(f"{n} {noun}{'' if n == 1 else 's'}" for noun, n in counts.items() if n)
     if counts["image"] and not any(block.text.strip() for block in blocks):
         raise InputError(
@@ -266,39 +287,25 @@ def _text(element: _Element) -> str:
         return "-"
     if tag == f"{_W}sym":
         return _symbol(element)
-    if tag.startswith(_M) and (equation := _equation(element)) is not None:
-        return equation
-    return "".join(_text(child) for child in element.iterchildren("*"))
+    if tag.startswith(_M) and (one_line := equation(element, _text)) is not None:
+        return one_line
+    # Word may split one power over several runs, so runs raised alike are joined first.
+    pieces = [(_script_mark(child), _text(child)) for child in element.iterchildren("*")]
+    return "".join(
+        script(mark, "".join(text for _, text in group)) if mark else "".join(t for _, t in group)
+        for mark, group in groupby((piece for piece in pieces if piece[1]), key=itemgetter(0))
+    )
+
+
+def _script_mark(run: _Element) -> str | None:
+    """ "^" for a superscript run, "_" for a subscript run, else None."""
+    return _SCRIPTS.get(_value(run, "rPr", "vertAlign") or "")
 
 
 def _symbol(element: _Element) -> str:
-    if (element.get(f"{_W}font") or "").lower() != "wingdings":
-        return " "
+    characters = _SYMBOLS.get((element.get(f"{_W}font") or "").lower(), {})
     # Word stores symbol fonts at F000 and up.
-    return WINGDINGS_ARROWS.get(int(element.get(f"{_W}char") or "0", 16) & 0xFF, " ")
-
-
-def _equation(element: _Element) -> str | None:
-    """A fraction, power, index or root on one line, or None for any other structure."""
-
-    def part(tag: str) -> str:
-        found = element.find(f"{_M}{tag}")
-        text = "" if found is None else _text(found)
-        return text if _SIMPLE_TERM.match(text) else f"({text})"
-
-    match element.tag.removeprefix(_M):
-        case "f":
-            return f"{part('num')}/{part('den')}"
-        case "sSup":
-            return f"{part('e')}^{part('sup')}"
-        case "sSub":
-            return f"{part('e')}_{part('sub')}"
-        case "sSubSup":
-            return f"{part('e')}_{part('sub')}^{part('sup')}"
-        case "rad":
-            return f"sqrt({part('e').removeprefix('(').removesuffix(')')})"
-        case _:
-            return None
+    return characters.get(int(element.get(f"{_W}char") or "0", 16) & 0xFF, " ")
 
 
 def _count(element: _Element, names: Set[str]) -> int:
