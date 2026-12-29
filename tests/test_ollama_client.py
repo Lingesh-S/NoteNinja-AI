@@ -237,3 +237,22 @@ def test_proxy_settings_are_ignored(settings: Settings, monkeypatch: pytest.Monk
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example:3128")
     client = OllamaClient(settings)
     assert client.http_client.trust_env is False
+
+
+def test_release_request(settings: Settings) -> None:
+    bodies: list[tuple[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append((request.url.path, json.loads(request.content)))
+        done = {"model": "qwen3.5:4b", "response": "", "done": True, "done_reason": "unload"}
+        return httpx.Response(200, json=done)
+
+    OllamaClient(settings, transport=httpx.MockTransport(handler)).release()
+    path, body = bodies[0]
+    assert path == "/api/generate"
+    assert (body["model"], body.get("prompt", ""), body["keep_alive"]) == ("qwen3.5:4b", "", 0)
+
+
+@pytest.mark.parametrize("failure", [httpx.ConnectError, httpx.ReadTimeout])
+def test_release_never_fails(settings: Settings, failure: type[httpx.TransportError]) -> None:
+    make_client(settings, FakeOllama(failures=[failure]), []).release()

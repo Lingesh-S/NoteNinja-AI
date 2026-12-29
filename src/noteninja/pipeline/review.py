@@ -9,8 +9,8 @@ from pathlib import Path
 from noteninja import __version__
 from noteninja.cache import Cache
 from noteninja.config import Settings
-from noteninja.domain import Finding, Review, ReviewMeta, ReviewStats
-from noteninja.errors import ModelUnavailableError
+from noteninja.domain import Finding, Review, ReviewMeta, ReviewStats, TranscriptionInfo
+from noteninja.errors import AudioUnavailableError, InputError, ModelUnavailableError
 from noteninja.llm.client import LLMClient
 from noteninja.notes import read_notes
 from noteninja.pipeline.compare import compare_points
@@ -19,7 +19,8 @@ from noteninja.pipeline.rank import rank_findings
 from noteninja.pipeline.verify import check_verdict
 from noteninja.pipeline.windowing import make_windows
 from noteninja.prompts import load_prompt
-from noteninja.sources import read_lecture
+from noteninja.sources import is_recording, read_lecture, transcribe_lecture
+from noteninja.sources.transcriber import Transcriber
 
 type ProgressCallback = Callable[[str, int, int], None]
 
@@ -34,19 +35,42 @@ def run_review(
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     timer: Callable[[], float] = time.perf_counter,
     on_progress: ProgressCallback | None = None,
+    transcriber: Transcriber | None = None,
 ) -> Review:
     """Review the notes against the lecture.
 
     Inputs are read first, since that's cheap and catches typos in paths. The model is checked
-    next, before any model work starts.
+    next, before any model work starts. A recording is transcribed after both, because that takes
+    minutes, and only once the review's own model has left the GPU.
     """
     timings: dict[str, float] = {}
     started = timer()
-    transcript = read_lecture(lecture_path)
+    recording = is_recording(lecture_path)
+    if recording and not lecture_path.is_file():
+        raise InputError(f"Can't find {lecture_path}.")
+    transcript = None if recording else read_lecture(lecture_path)
     notes = read_notes(notes_path)
     timings["read"] = timer() - started
 
+    if transcript is None:
+        if transcriber is None:
+            raise AudioUnavailableError("Recordings can't be reviewed without a transcriber.")
+        transcriber.check()
     info = client.describe()
+
+    transcription: TranscriptionInfo | None = None
+    if transcript is None:
+        assert transcriber is not None  # checked above
+        started = timer()
+        transcript, transcription = transcribe_lecture(
+            lecture_path,
+            transcriber,
+            cache,
+            settings,
+            before_run=client.release,
+            on_progress=_stage(on_progress, "transcribe"),
+        )
+        timings["transcribe"] = timer() - started
     windows = make_windows(transcript, settings.window_seconds, settings.overlap_seconds)
 
     started = timer()
@@ -115,6 +139,7 @@ def run_review(
         prompts={"extract": load_prompt("extract").id, "compare": load_prompt("compare").id},
         settings=settings.model_dump(mode="json", exclude={"cache_dir"}),
         timings=timings,
+        transcription=transcription,
     )
     return Review(meta=meta, notes=notes, findings=ranked, stats=stats)
 

@@ -1,5 +1,6 @@
 """Model client for an Ollama server running open-weight models."""
 
+import contextlib
 import json
 import time
 from collections.abc import Callable
@@ -78,6 +79,12 @@ class OllamaClient:
             output_tokens=response.eval_count or 0,
             duration_s=(response.total_duration or 0) / 1e9,
         )
+
+    def release(self) -> None:
+        """Ask Ollama to unload the model now. It otherwise stays in GPU memory for minutes."""
+        failures = (ConnectionError, httpx.HTTPError, ollama.ResponseError, ValueError)
+        with contextlib.suppress(*failures):
+            self._client.generate(model=self._settings.model, prompt="", keep_alive=0)
 
     def _chat(
         self, request: GenerationRequest, prompt: str, schema: type[BaseModel]

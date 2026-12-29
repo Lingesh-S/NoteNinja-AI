@@ -1,5 +1,8 @@
 """Reading input files with clear, user-facing errors."""
 
+import hashlib
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from noteninja.errors import InputError
@@ -7,8 +10,20 @@ from noteninja.errors import InputError
 
 def read_file(path: Path) -> bytes:
     """Return a file's bytes."""
-    try:
+    with _clear_errors(path):
         return path.read_bytes()
+
+
+def hash_file(path: Path) -> str:
+    """The SHA-256 of a file, read in pieces because a video can be larger than memory."""
+    with _clear_errors(path), path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+@contextmanager
+def _clear_errors(path: Path) -> Iterator[None]:
+    try:
+        yield
     except FileNotFoundError as error:
         raise InputError(f"Can't find {path}.") from error
     except OSError as error:

@@ -33,6 +33,11 @@ def render_markdown(review: Review) -> str:
         f"- Model: `{meta.model.name}` (digest `{meta.model.digest[:12]}`)"
         f" · Created: {meta.created_at.isoformat()}",
     ]
+    if meta.transcription:
+        lines.append(
+            f"- Transcribed on this computer with `{meta.transcription.model}`. It can mishear "
+            "words, so listen to the moment before you correct a note."
+        )
     if review.notes.unread:
         lines.append(
             f"- Not read from your notes: {', '.join(review.notes.unread)}. "
