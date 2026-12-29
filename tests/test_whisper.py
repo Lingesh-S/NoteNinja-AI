@@ -159,14 +159,21 @@ def test_telemetry_off_before_import(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in names:
         monkeypatch.setenv(name, "0")
     seen: dict[str, str | None] = {}
+    order: list[str] = []
 
     def fake_import(name: str) -> object:
         seen.update({n: os.environ.get(n) for n in names})
-        return SimpleNamespace(WhisperModel=lambda repository, **options: StubModel())
+        order.append(name)
+        return SimpleNamespace(
+            WhisperModel=lambda repository, **options: StubModel(),
+            # On Windows the variable has no effect, and only this call turns the events off.
+            disable_telemetry_events=lambda: order.append("events off"),
+        )
 
     monkeypatch.setattr(importlib, "import_module", fake_import)
     WhisperTranscriber(Settings(), gpu_problem=lambda: None).transcribe(Path("a.mp3"))
     assert seen == dict.fromkeys(names, "1")
+    assert order == ["onnxruntime", "events off", "faster_whisper"]
 
 
 def test_extra_missing(monkeypatch: pytest.MonkeyPatch) -> None:

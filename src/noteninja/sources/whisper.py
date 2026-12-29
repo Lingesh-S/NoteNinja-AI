@@ -157,6 +157,8 @@ def _import_faster_whisper() -> Any:
     # telemetry, and Hugging Face's library would otherwise look for newer model files.
     for name in ("ORT_DISABLE_TELEMETRY", "HF_HUB_DISABLE_TELEMETRY", "HF_HUB_OFFLINE"):
         os.environ[name] = "1"
+    # The Windows build ignores the variable and records events through Windows itself.
+    importlib.import_module("onnxruntime").disable_telemetry_events()
     return importlib.import_module("faster_whisper")
 
 
