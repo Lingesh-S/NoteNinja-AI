@@ -14,6 +14,7 @@ from typing import Any
 from evals.audio import Lecture, recording_path
 from evals.wer import term_recall, word_error_rate
 from noteninja.config import Settings
+from noteninja.llm.ollama_client import OllamaClient
 from noteninja.sources.whisper import WhisperTranscriber
 
 
@@ -31,7 +32,7 @@ class Measurement:
     terms_said: int
     audio_seconds: float
     seconds: float  # including loading the model
-    gpu_mib: int | None  # the most used while it ran, by every program
+    gpu_mib: int | None  # the most it added to the GPU memory in use before it started
 
 
 def measure(
@@ -44,6 +45,7 @@ def measure(
     vocabulary: bool = False,
 ) -> Iterator[Measurement]:
     """Transcribe each recording once and compare it with what was really said."""
+    OllamaClient(Settings()).release()  # a loaded review model would slow the GPU down
     for lecture in lectures:
         terms = ", ".join(lecture.terms) if vocabulary else ""
         options: dict[str, Any] = {"audio_model": model, "audio_device": device}
@@ -68,7 +70,7 @@ def measure(
                 terms_said=said,
                 audio_seconds=round(_length(path), 1),
                 seconds=round(seconds, 1),
-                gpu_mib=max(peak, default=None),
+                gpu_mib=max(peak) - peak[0] if peak else None,
             )
 
 
@@ -115,17 +117,21 @@ def _length(path: Path) -> float:
 
 @contextmanager
 def _gpu_memory() -> Iterator[list[int]]:
-    """Samples the GPU memory in use, four times a second, until the block ends."""
-    samples: list[int] = []
+    """Samples the GPU memory in use, now and four times a second until the block ends."""
+    query = ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"]
     done = threading.Event()
 
+    def used() -> list[int]:
+        try:
+            return [int(subprocess.check_output(query, text=True).split()[0])]
+        except OSError, subprocess.CalledProcessError, ValueError:
+            return []
+
+    samples = used()
+
     def sample() -> None:
-        query = ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"]
-        while not done.wait(0.25):
-            try:
-                samples.append(int(subprocess.check_output(query, text=True).split()[0]))
-            except OSError, subprocess.CalledProcessError, ValueError:
-                return
+        while samples and not done.wait(0.25):
+            samples.extend(used())
 
     thread = threading.Thread(target=sample, daemon=True)
     thread.start()
