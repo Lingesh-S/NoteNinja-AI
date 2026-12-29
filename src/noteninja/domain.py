@@ -98,6 +98,16 @@ class ModelInfo(_Frozen):
     context_tokens: int
 
 
+class TranscriptionInfo(_Frozen):
+    """How a recording was transcribed. `fallback_reason` says why the GPU wasn't used."""
+
+    model: str
+    revision: str
+    language: str
+    device: Literal["cuda", "cpu"]
+    fallback_reason: str | None = None
+
+
 class TeachingPoint(_Frozen):
     """Something the lecturer taught, located in the transcript by its quote.
 
@@ -176,6 +186,7 @@ class ReviewMeta(_Frozen):
     prompts: dict[str, str]
     settings: dict[str, JsonValue]
     timings: dict[str, float]
+    transcription: TranscriptionInfo | None = None
 
 
 class Review(_Frozen):

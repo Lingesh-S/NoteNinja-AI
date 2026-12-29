@@ -1,7 +1,7 @@
 """Settings, read from NOTENINJA_* environment variables and an optional .env file."""
 
 from pathlib import Path
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     quote_match_threshold: int = Field(default=90, ge=50, le=100)
     max_findings: int = Field(default=15, ge=1)
     cache_dir: Path = Field(default=Path("~/.cache/noteninja"), validate_default=True)
+
+    audio_model: Literal["large-v3-turbo", "distil-large-v3.5", "small.en"] = "large-v3-turbo"
+    audio_device: Literal["auto", "cuda", "cpu"] = "auto"
+    language: str = Field(default="en", pattern=r"^[a-z]{2,3}$")
+    vocabulary: str = Field(default="", max_length=300)
 
     @field_validator("cache_dir")
     @classmethod

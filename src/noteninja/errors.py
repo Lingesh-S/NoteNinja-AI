@@ -17,5 +17,9 @@ class ModelUnavailableError(NoteNinjaError):
     """The model runtime can't be reached, or the model isn't available."""
 
 
+class AudioUnavailableError(NoteNinjaError):
+    """Recordings can't be transcribed: the audio extra, speech model or GPU isn't available."""
+
+
 class ModelOutputError(NoteNinjaError):
     """The model's reply didn't match the expected schema, even after a retry."""
