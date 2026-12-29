@@ -204,3 +204,11 @@ def test_language_needs_multilingual_model(model: str) -> None:
 def test_vocabulary_too_long() -> None:
     with pytest.raises(ValidationError, match="vocabulary"):
         Settings(vocabulary="x" * 301)
+
+
+def test_pieces_of_one_word_are_joined(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Whisper starts every new word with a space. A piece without one belongs to the word before.
+    pieces = [(0.0, 0.2, " a"), (0.2, 0.4, " B"), (0.4, 0.8, "-tree"), (0.9, 1.0, " index")]
+    monkeypatch.setattr(sys.modules[__name__], "SPOKEN", pieces)
+    words = transcriber(Loader(StubModel())).transcribe(Path("a.mp3")).words
+    assert words == (Word(0.0, 0.2, "a"), Word(0.2, 0.8, "B-tree"), Word(0.9, 1.0, "index"))

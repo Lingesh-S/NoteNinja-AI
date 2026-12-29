@@ -100,11 +100,8 @@ class WhisperTranscriber:
                 **TRANSCRIBE_OPTIONS,
             )
             for segment in segments:  # the work happens here, one segment at a time
-                words += [
-                    Word(float(word.start), float(word.end), word.word.strip())
-                    for word in segment.words or ()
-                    if word.word.strip()
-                ]
+                for word in segment.words or ():
+                    _add_word(words, float(word.start), float(word.end), word.word)
                 if on_progress:
                     on_progress(min(round(segment.end), total), total)
         finally:
@@ -119,6 +116,17 @@ class WhisperTranscriber:
             fallback_reason=problem,
         )
         return Transcription(tuple(words), info)
+
+
+def _add_word(words: list[Word], start: float, end: float, text: str) -> None:
+    """Add a word, or join a piece such as "-tree" to the word it belongs to."""
+    if not text.strip():
+        return
+    if words and not text[0].isspace():
+        first = words.pop()
+        words.append(Word(first.start, end, first.text + text.strip()))
+    else:
+        words.append(Word(start, end, text.strip()))
 
 
 def require_extra() -> None:
