@@ -10,12 +10,16 @@ from evals.wer import term_recall, word_error_rate
         ("slow start doubles cwnd", "slow start doubled cwnd", 0.25),
         ("16 segments", "Sixteen, segments!", 0),
         ("the sender's B-tree", "The senders b tree", 0),
+        ("twenty five keys and fifty million rows", "25 keys and 50 million rows", 0),
+        ("one hundred, two hundred and fifty six", "100, 256", 1 / 7),  # only "and" is missing
+        ("zero point zero one", "0.01", 0),
+        ("ten thousand is eighty percent", "10,000 is 80%", 0),
         ("one two", "", 1),
         ("loss", "a loss was seen", 3),
     ],
 )
 def test_word_error_rate(reference: str, hypothesis: str, expected: float) -> None:
-    assert word_error_rate(reference, hypothesis) == expected
+    assert word_error_rate(reference, hypothesis) == pytest.approx(expected)
 
 
 def test_empty_reference() -> None:
