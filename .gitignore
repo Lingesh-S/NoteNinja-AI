@@ -176,3 +176,6 @@ cython_debug/
 # NoteNinja review output
 *.review.md
 *.review.json
+
+# Recordings and voices made by "python -m evals audio"
+evals/audio-files/
