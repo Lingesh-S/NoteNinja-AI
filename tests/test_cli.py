@@ -11,15 +11,41 @@ from typer.testing import CliRunner
 from noteninja import __version__, cli
 from noteninja.cache import Cache
 from noteninja.config import Settings
-from noteninja.domain import ModelInfo
-from noteninja.errors import ModelOutputError, ModelUnavailableError
+from noteninja.domain import ModelInfo, TranscriptionInfo
+from noteninja.errors import AudioUnavailableError, ModelOutputError, ModelUnavailableError
 from noteninja.llm.client import GenerationRequest, LLMClient
 from noteninja.llm.fake import FakeLLMClient
 from noteninja.llm.schemas import ExtractionResult
+from noteninja.sources.transcriber import (
+    FakeTranscriber,
+    SecondsCallback,
+    Transcription,
+    Word,
+)
 
 LECTURE = str(REVIEW_FIXTURES / "lecture.vtt")
 NOTES = str(REVIEW_FIXTURES / "notes.md")
 runner = CliRunner()
+WORDS = (Word(0, 0.4, "Slow"), Word(0.4, 0.8, "start"), Word(0.8, 1.4, "doubles."))
+NO_EXTRA = AudioUnavailableError("Recordings need the audio extra. Run: uv sync --extra audio")
+
+
+@pytest.fixture(autouse=True)
+def audio_ready(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test loads a real speech model or looks for a real GPU."""
+    use_transcriber(monkeypatch, FakeTranscriber(WORDS))
+    monkeypatch.setattr(cli, "cuda_problem", lambda: None)
+
+
+def use_transcriber(monkeypatch: pytest.MonkeyPatch, transcriber: FakeTranscriber) -> None:
+    monkeypatch.setattr(cli, "make_transcriber", lambda settings: transcriber)
+
+
+@pytest.fixture
+def recording(cache_dir: Path, tmp_path: Path) -> str:
+    path = tmp_path / "talk.mp3"
+    path.write_bytes(b"sound")
+    return str(path)
 
 
 class UnavailableModel(FakeLLMClient):
@@ -207,3 +233,118 @@ def test_python_dash_m() -> None:
     )
     assert completed.returncode == 0, completed.stderr
     assert completed.stdout.strip() == __version__
+
+
+def test_review_recording(recording: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = use_client(monkeypatch, planted_client())
+    result = runner.invoke(cli.app, ["review", recording, NOTES, "--vocab", "cwnd, RTT"])
+    assert result.exit_code == 0, result.output
+    assert seen[0].vocabulary == "cwnd, RTT"
+    data = json.loads((tmp_path / "notes.review.json").read_text(encoding="utf-8"))
+    assert data["meta"]["transcription"]["model"] == "fake"
+    assert "Transcribed on this computer" in (tmp_path / "notes.review.md").read_text("utf-8")
+
+
+def test_review_without_audio_extra(recording: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    use_client(monkeypatch, planted_client())
+    use_transcriber(monkeypatch, FakeTranscriber((), error=NO_EXTRA))
+    result = runner.invoke(cli.app, ["review", recording, NOTES])
+    assert result.exit_code == 2
+    assert "uv sync --extra audio" in result.output
+
+
+class SlowTranscriber(FakeTranscriber):
+    def transcribe(self, path: Path, on_progress: SecondsCallback | None = None) -> Transcription:
+        info = TranscriptionInfo(
+            model="fake", revision="1", language="en", device="cpu", fallback_reason="no GPU here"
+        )
+        return Transcription(WORDS, info)
+
+
+@pytest.mark.parametrize("command", [["review"], ["transcribe"]])
+def test_fallback_notice(
+    command: list[str], recording: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_client(monkeypatch, planted_client())
+    use_transcriber(monkeypatch, SlowTranscriber(WORDS))
+    result = runner.invoke(
+        cli.app, [*command, recording, *([NOTES] if command == ["review"] else [])]
+    )
+    assert result.exit_code == 0, result.output
+    assert "CPU" in result.output
+    assert "no GPU here" in result.output
+
+
+def test_transcribe_writes_vtt(
+    recording: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = planted_client()
+    use_client(monkeypatch, client)
+    result = runner.invoke(cli.app, ["transcribe", recording])
+    assert result.exit_code == 0, result.output
+    assert "Slow start doubles." in (tmp_path / "talk.vtt").read_text(encoding="utf-8")
+    assert "talk.vtt" in result.output
+    assert client.releases == 1
+    result = runner.invoke(cli.app, ["transcribe", recording, "--out", str(tmp_path / "b.vtt")])
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "b.vtt").exists()
+
+
+def test_transcribe_keeps_existing_file(
+    recording: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    transcriber = FakeTranscriber(WORDS)
+    use_client(monkeypatch, planted_client())
+    use_transcriber(monkeypatch, transcriber)
+    (tmp_path / "talk.vtt").write_text("official captions", encoding="utf-8")
+    result = runner.invoke(cli.app, ["transcribe", recording])
+    assert result.exit_code == 1
+    assert "--overwrite" in result.output
+    assert (tmp_path / "talk.vtt").read_text(encoding="utf-8") == "official captions"
+    assert transcriber.transcribed == []
+    result = runner.invoke(cli.app, ["transcribe", recording, "--overwrite"])
+    assert result.exit_code == 0, result.output
+    assert "WEBVTT" in (tmp_path / "talk.vtt").read_text(encoding="utf-8")
+
+
+def test_transcribe_needs_a_recording(cache_dir: Path) -> None:
+    result = runner.invoke(cli.app, ["transcribe", LECTURE])
+    assert result.exit_code == 1
+    assert ".mp3" in result.output
+
+
+def test_vocabulary_too_long(recording: str) -> None:
+    result = runner.invoke(cli.app, ["transcribe", recording, "--vocab", "x" * 301])
+    assert result.exit_code == 1
+    assert "300" in result.output
+
+
+def test_doctor_reports_audio(cache_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    use_client(monkeypatch, planted_client())
+    result = runner.invoke(cli.app, ["doctor"])
+    assert "Recordings: ready (large-v3-turbo on the GPU)" in result.output
+    monkeypatch.setattr(cli, "cuda_problem", lambda: "no NVIDIA GPU was found")
+    result = runner.invoke(cli.app, ["doctor"])
+    assert "on the CPU: no NVIDIA GPU was found" in result.output
+
+
+def test_doctor_without_audio_extra(cache_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    use_client(monkeypatch, planted_client())
+    use_transcriber(monkeypatch, FakeTranscriber((), error=NO_EXTRA))
+    result = runner.invoke(cli.app, ["doctor"])
+    assert result.exit_code == 0, result.output
+    assert "uv sync --extra audio" in result.output
+    assert "Ready to review" in result.output
+
+
+def test_audio_pull(cache_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def pull(settings: Settings) -> None:
+        print(f"PULLING {settings.audio_model}")
+
+    monkeypatch.setattr(cli, "pull_model", pull)
+    result = runner.invoke(cli.app, ["audio", "pull"])
+    assert result.exit_code == 0, result.output
+    before, _, after = result.output.partition("PULLING large-v3-turbo")
+    assert "1.6 GB" in before
+    assert "mobiuslabsgmbh/faster-whisper-large-v3-turbo" in before
+    assert "ready" in after
