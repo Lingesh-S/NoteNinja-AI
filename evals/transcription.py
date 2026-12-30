@@ -70,7 +70,7 @@ def measure(
                 terms_said=said,
                 audio_seconds=round(_length(path), 1),
                 seconds=round(seconds, 1),
-                gpu_mib=max(peak) - peak[0] if peak else None,
+                gpu_mib=max(peak) - peak[0] if peak and result.info.device == "cuda" else None,
             )
 
 

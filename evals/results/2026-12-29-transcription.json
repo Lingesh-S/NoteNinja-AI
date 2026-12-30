@@ -414,5 +414,31 @@
     "audio_seconds": 566.7,
     "seconds": 37.9,
     "gpu_mib": 968
+  },
+  {
+    "model": "large-v3-turbo",
+    "device": "cpu",
+    "lecture": "tcp-congestion",
+    "noisy": false,
+    "vocabulary": false,
+    "word_error_rate": 0.0465,
+    "terms_right": 24,
+    "terms_said": 40,
+    "audio_seconds": 566.7,
+    "seconds": 420.8,
+    "gpu_mib": null
+  },
+  {
+    "model": "small.en",
+    "device": "cpu",
+    "lecture": "tcp-congestion",
+    "noisy": false,
+    "vocabulary": false,
+    "word_error_rate": 0.0535,
+    "terms_right": 21,
+    "terms_said": 40,
+    "audio_seconds": 566.7,
+    "seconds": 274.2,
+    "gpu_mib": null
   }
 ]

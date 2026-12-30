@@ -13,11 +13,20 @@ Three open speech models, each transcribing the four synthetic lectures (37 minu
 - **Terms right** counts how often course terms such as `ssthresh` were written correctly.
 - **Times real time** includes loading the model: at 31, an hour of lecture takes about 2 minutes.
 
+**Without a GPU** (the clean TCP lecture only, on 2026-12-30, with a few other programs running):
+
+| Model | Errors | Terms right | Times real time | For an hour of lecture |
+|---|---|---|---|---|
+| `large-v3-turbo` | 4.7% | 24 of 40 | 1.3 | about 45 minutes |
+| `small.en` | 5.4% | 21 of 40 | 2.1 | about 30 minutes |
+
+On the GPU the same recording gave 4.2% and 5.6%, so the CPU is slower, not worse.
+
 ## What this decided
 
 - **The default is `large-v3-turbo`.** The rule, set before measuring, was the fewest errors on noisy audio among models that run at least 5 times faster than real time on the GPU.
 - **Course terms are worth giving.** With `--vocab`, terms written correctly rose from 68% to 89%.
-- **Avoid `distil-large-v3.5` here.** It left out whole passages without any sign, up to 60 words at a time, with or without the step that detects speech. For a tool that looks for gaps, that is the worst kind of error. Its last three recordings also ran at half speed, for a reason we didn't find, so its speed is less certain.
+- **Avoid `distil-large-v3.5` here.** It left out whole passages without any sign. In one recording we checked by hand, up to 60 words were missing at a time, with or without the step that detects speech. For a tool that looks for gaps, that is the worst kind of error. Its last three recordings also ran at half speed, for a reason we didn't find, so its speed is less certain.
 
 ## Read these numbers with care
 
