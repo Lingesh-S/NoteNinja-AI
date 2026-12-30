@@ -22,6 +22,8 @@ Three open speech models, each transcribing the four synthetic lectures (37 minu
 
 On the GPU the same recording gave 4.2% and 5.6%, so the CPU is slower, not worse.
 
+**A full lecture:** the four recordings played twice in a row, 75 minutes, took 3 minutes 13 seconds with `large-v3-turbo` on 2026-12-30, with 2.4% errors, while another program was also using the GPU. NoteNinja used at most 2.4 GB of the computer's memory.
+
 ## What this decided
 
 - **The default is `large-v3-turbo`.** The rule, set before measuring, was the fewest errors on noisy audio among models that run at least 5 times faster than real time on the GPU.
