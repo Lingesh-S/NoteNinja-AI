@@ -4,7 +4,7 @@
 
 **Your notes, reviewed.** NoteNinja compares the notes you took with the lecture you took them from. It shows what you missed and what you wrote down differently, and links every finding to the moment in the recording. Later phases add a drill on just those gaps. Everything runs on your own computer with free, open-source models.
 
-> **Status: Phase 1 done.** The command-line review compares lecture captions with Markdown, text, Word or PDF notes, and four open models are benchmarked. The results don't meet the accuracy targets yet. See the [benchmark](#benchmark) and [roadmap](docs/ROADMAP.md).
+> **Status: Phase 1 done.** The command-line review compares a lecture recording or its captions with Markdown, text, Word or PDF notes, and four open models are benchmarked. The results don't meet the accuracy targets yet. See the [benchmark](#benchmark) and [roadmap](docs/ROADMAP.md).
 
 ## Why
 
@@ -77,7 +77,7 @@ This writes `notes.review.md` and `notes.review.json` to the current folder. On 
 
 | Input | Formats |
 |---|---|
-| Lecture | WebVTT captions (`.vtt`), SubRip captions (`.srt`), or a transcript (`.txt`) with a `[mm:ss]` or `[hh:mm:ss]` time at the start of each line |
+| Lecture | Recording (`.mp3`, `.wav`, `.m4a` or `.mp4`, after [the audio setup](#review-a-recording)), WebVTT captions (`.vtt`), SubRip captions (`.srt`), or a transcript (`.txt`) with a `[mm:ss]` or `[hh:mm:ss]` time at the start of each line |
 | Notes | Markdown (`.md`, `.markdown`), plain text (`.txt`), Word (`.docx`) or typed PDF (`.pdf`) |
 
 Notes from other apps:
@@ -103,9 +103,31 @@ A finding points to a line in Markdown and text notes, a page in a PDF, and the 
 | `--json PATH` | Where to write the JSON review |
 | `--model TAG` | Use another Ollama model for this run |
 | `--max-findings N` | How many findings the main list shows (default 15) |
+| `--vocab TERMS` | Course terms for the speech model, such as `"cwnd, ssthresh"` |
 | `--no-cache` | Don't read or write cached model results |
 
 `uv run noteninja cache clear` deletes the cached results. The exit code is 0 when the review is written, 1 for a problem with the input files, and 2 when the model can't be used.
+
+### Review a recording
+
+If the lecture has official captions, use those: they are quicker, and usually more accurate. If it doesn't, NoteNinja can transcribe the recording on your computer. That needs an optional install and a speech model (1.6 GB):
+
+```bash
+uv sync --extra audio-gpu        # for an NVIDIA GPU; about 0.7 GB
+uv sync --extra audio            # without one; about 0.1 GB, and slower
+uv run noteninja audio pull
+uv run noteninja review lecture.mp3 notes.docx --vocab "cwnd, ssthresh"
+```
+
+- **Python 3.14 only.** One of the libraries doesn't support Python 3.15 yet.
+- **NVIDIA GPU on Windows:** `audio-gpu` includes the CUDA library that transcription needs, so there is no separate CUDA install; you only need a current NVIDIA driver. `uv run noteninja doctor` says whether the GPU will be used, and if not, why. If the GPU fails, NoteNinja uses the CPU and tells you.
+- **Speed:** about 2 minutes for an hour of lecture on an RTX 4050 laptop GPU, before the review itself.
+- **Accuracy:** about 3 words in 100 were wrong in [our test](evals/TRANSCRIPTION.md), which used one clear computer voice. Expect more in a real lecture hall.
+- **Course terms** passed with `--vocab` help with names and abbreviations: 89% of them came out right in the test, against 68% without.
+- **Correcting mishearings:** `uv run noteninja transcribe lecture.mp3` writes `lecture.vtt`. Correct it in a text editor, then review that file.
+- **The transcript is cached,** so reviewing the same recording again skips this step.
+
+Only use recordings you're allowed to process. NoteNinja never uploads them.
 
 ### Settings
 
@@ -134,7 +156,7 @@ uv run mypy
 uv run pre-commit install
 ```
 
-`pytest` runs the unit, property, pipeline and CLI tests with a fake model, so it needs no Ollama, and fails below 85% coverage. One integration test runs the whole pipeline against the real model: `uv run pytest -m ollama --no-cov`. CI runs the checks on Ubuntu and Windows with Python 3.14, and on Ubuntu with Python 3.15.
+`pytest` runs the unit, property, pipeline and CLI tests with a fake model, so it needs no Ollama, and fails below 85% coverage. One integration test runs the whole pipeline against the real model: `uv run pytest -m ollama --no-cov`. CI runs the checks on Ubuntu and Windows with Python 3.14, with and without the audio extra, and on Ubuntu with Python 3.15.
 
 ### Evaluation
 
@@ -152,7 +174,7 @@ uv run python -m evals report
 | Phase | What you get | Status |
 |---|---|---|
 | 1 | Review captions (`.vtt`, `.srt`) against Markdown or text notes from the command line; evaluation harness; open-model benchmark | Done |
-| 2 | Audio and video with local transcription; Word and PDF notes, covering Word, Google Docs and OneNote exports | Word and PDF in review, audio next |
+| 2 | Audio and video with local transcription; Word and PDF notes, covering Word, Google Docs and OneNote exports | In review |
 | 3 | Local review UI: jump to each moment, accept suggested fixes | Planned |
 | 4 | Handwritten notes and slides | Planned |
 | 5 | Gap drills with spaced repetition and Anki export | Planned |
@@ -162,11 +184,12 @@ Each phase ships with tests, linting, CI and a demo. [ROADMAP.md](docs/ROADMAP.m
 
 ## Tech stack
 
-Python 3.14, uv, Ollama, Pydantic, Typer, RapidFuzz, pytest, Hypothesis, Ruff, mypy (strict) and GitHub Actions. Later phases add faster-whisper, FastAPI with htmx, and FSRS. Versions and the reasons for each choice are in [CONCEPT.md](docs/CONCEPT.md#9-tech-stack).
+Python 3.14, uv, Ollama, Pydantic, Typer, RapidFuzz, pytest, Hypothesis, Ruff, mypy (strict) and GitHub Actions. Recordings use faster-whisper. Later phases add FastAPI with htmx, and FSRS. Versions and the reasons for each choice are in [CONCEPT.md](docs/CONCEPT.md#9-tech-stack).
 
 ## Documentation
 
 - [Concept](docs/CONCEPT.md): the problem, research, alternatives considered and decisions
+- [Speech model test](evals/TRANSCRIPTION.md): errors, speed and memory of three speech models
 - [Architecture](docs/ARCHITECTURE.md): components, data flow, interfaces and testing
 - [Roadmap](docs/ROADMAP.md): phases, deliverables and done criteria
 

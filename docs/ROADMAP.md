@@ -19,7 +19,7 @@ Every phase must leave the project releasable: no half-built features on the mai
 |---|---|---|
 | 0 | Concept, architecture and roadmap | Done |
 | 1 | MVP: review captions against Markdown or text notes | Done |
-| 2 | Audio, video and typed note formats | Word and PDF in review, audio next |
+| 2 | Audio, video and typed note formats | In review |
 | 3 | Review UI | Planned |
 | 4 | Handwriting and slides | Planned |
 | 5 | Gap drills | Planned |
@@ -117,14 +117,14 @@ Every phase must leave the project releasable: no half-built features on the mai
 - Windows GPU setup notes.
 
 **Done criteria:**
-- [ ] `noteninja review lecture.mp3 notes.docx` works end to end on the laptop, using the GPU.
-- [ ] The CPU fallback works and is covered by a test.
-- [ ] The word error rate on the synthetic audio is measured and recorded.
-- [ ] `.docx` and `.pdf` notes keep their headings and lists, and each app's export sample has a test.
+- [x] `noteninja review lecture.mp3 notes.docx` works end to end on the laptop, using the GPU. *Not yet tried with the network off.*
+- [x] The CPU fallback works and is covered by a test.
+- [x] The word error rate on the synthetic audio is measured and recorded.
+- [ ] `.docx` and `.pdf` notes keep their headings and lists, and each app's export sample has a test. *Done for Word and a browser PDF; there are no OneNote or Google Docs samples yet.*
 - [ ] The core install still works without the `audio` extra, and CI checks both.
 - [ ] Tests, Ruff, mypy and CI pass. Transcription tests that need a real model run locally only, and CI uses a stub.
 
-**Demo:** review OneNote-exported Word notes against an `.mp3` of a synthetic lecture.
+**Demo:** review Word notes against an `.mp3` of a synthetic lecture: `examples/tcp-congestion/`.
 
 ---
 
