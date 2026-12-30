@@ -36,3 +36,7 @@ class LLMClient(Protocol):
     def describe(self) -> ModelInfo:
         """Name and digest of the model, or ModelUnavailableError if it can't be used."""
         ...
+
+    def release(self) -> None:
+        """Free the memory the model uses, if any. The next call loads it again. Never raises."""
+        ...

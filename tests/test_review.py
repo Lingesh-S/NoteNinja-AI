@@ -7,11 +7,19 @@ from pydantic import BaseModel
 from noteninja.cache import Cache
 from noteninja.config import Settings
 from noteninja.domain import ModelInfo, Review
-from noteninja.errors import InputError, ModelOutputError, ModelUnavailableError
+from noteninja.errors import (
+    AudioUnavailableError,
+    InputError,
+    ModelOutputError,
+    ModelUnavailableError,
+)
 from noteninja.llm.client import GenerationRequest
 from noteninja.llm.fake import FakeLLMClient
 from noteninja.llm.schemas import ComparisonResult, ExtractionResult, ModelVerdict
 from noteninja.pipeline.review import run_review
+from noteninja.report import render_markdown
+from noteninja.sources import read_lecture
+from noteninja.sources.transcriber import FakeTranscriber, SecondsCallback, Transcription, Word
 
 LECTURE = REVIEW_FIXTURES / "lecture.vtt"
 NOTES = REVIEW_FIXTURES / "notes.md"
@@ -156,3 +164,88 @@ def test_verdict_stage_drops_counted_by_reason(settings: Settings) -> None:
     }
     assert result.stats.labels == {}
     assert [f.placement for f in result.findings].count("dropped") == 2
+
+
+@pytest.fixture
+def recording(tmp_path: Path) -> Path:
+    path = tmp_path / "lecture.mp3"
+    path.write_bytes(b"sound")
+    return path
+
+
+def lecture_words() -> tuple[Word, ...]:
+    """The words of the caption file, spread evenly over each cue."""
+    return tuple(
+        Word(s.start + i * (s.end - s.start) / n, s.start + (i + 1) * (s.end - s.start) / n, text)
+        for s in read_lecture(LECTURE).segments
+        for n in [len(s.text.split())]
+        for i, text in enumerate(s.text.split())
+    )
+
+
+def review_recording(
+    settings: Settings, recording: Path, client: FakeLLMClient, transcriber: FakeTranscriber
+) -> Review:
+    cache = Cache(settings.cache_dir)
+    return run_review(recording, NOTES, client, cache, settings, transcriber=transcriber)
+
+
+def test_recording_gives_the_same_findings(settings: Settings, recording: Path) -> None:
+    result = review_recording(
+        settings, recording, planted_client(), FakeTranscriber(lecture_words())
+    )
+    from_captions = review(settings)
+    assert [(f.point.id, f.placement) for f in result.findings] == [
+        (f.point.id, f.placement) for f in from_captions.findings
+    ]
+    assert result.meta.lecture == "lecture.mp3"
+    assert result.meta.transcription is not None
+    assert "transcribe" in result.meta.timings
+    assert "`fake`" in render_markdown(result)
+    assert "mishear" in render_markdown(result)
+    assert from_captions.meta.transcription is None
+    assert "mishear" not in render_markdown(from_captions)
+
+
+def test_model_checked_before_transcribing(settings: Settings, recording: Path) -> None:
+    transcriber = FakeTranscriber(lecture_words())
+    with pytest.raises(ModelUnavailableError):
+        review_recording(settings, recording, UnavailableModel(planted_responder), transcriber)
+    assert transcriber.transcribed == []
+
+
+def test_audio_checked_before_the_model(settings: Settings, recording: Path) -> None:
+    transcriber = FakeTranscriber((), error=AudioUnavailableError("no audio extra"))
+    with pytest.raises(AudioUnavailableError):
+        review_recording(settings, recording, UnavailableModel(planted_responder), transcriber)
+
+
+def test_model_released_before_transcribing(settings: Settings, recording: Path) -> None:
+    client = planted_client()
+    released_at: list[int] = []
+
+    class Watching(FakeTranscriber):
+        def transcribe(
+            self, path: Path, on_progress: SecondsCallback | None = None
+        ) -> Transcription:
+            released_at.append(client.releases)
+            return super().transcribe(path, on_progress)
+
+    transcriber = Watching(lecture_words())
+    for _ in range(2):  # the second run has the transcript already and needs no memory
+        review_recording(settings, recording, client, transcriber)
+    assert released_at == [1]
+    assert client.releases == 1
+
+
+def test_captions_never_touch_the_transcriber(settings: Settings) -> None:
+    transcriber = FakeTranscriber((), error=AudioUnavailableError("no audio extra"))
+    client = planted_client()
+    run_review(LECTURE, NOTES, client, Cache(settings.cache_dir), settings, transcriber=transcriber)
+    assert (transcriber.checks, client.releases) == (0, 0)
+
+
+def test_missing_recording_found_first(settings: Settings, tmp_path: Path) -> None:
+    transcriber = FakeTranscriber((), error=AudioUnavailableError("no audio extra"))
+    with pytest.raises(InputError, match="Can't find"):
+        review_recording(settings, tmp_path / "missing.mp3", planted_client(), transcriber)

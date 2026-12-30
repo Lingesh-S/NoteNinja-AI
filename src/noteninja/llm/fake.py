@@ -22,6 +22,7 @@ class FakeLLMClient:
         self._responder = responder
         self._info = info or _DEFAULT_INFO
         self.requests: list[GenerationRequest] = []
+        self.releases = 0
 
     def generate[T: BaseModel](self, request: GenerationRequest, schema: type[T]) -> Generation[T]:
         self.requests.append(request)
@@ -34,3 +35,6 @@ class FakeLLMClient:
 
     def describe(self) -> ModelInfo:
         return self._info
+
+    def release(self) -> None:
+        self.releases += 1
