@@ -157,7 +157,9 @@ sequenceDiagram
 - `transcriber.py` defines the `Transcriber` interface and the supported speech models, each fixed to one revision. `whisper.py` implements it with faster-whisper; tests use `FakeTranscriber`.
 - The order of a review is: read the notes, check that a transcription could start, check the Ollama model, then transcribe. A problem shows up at once, not after minutes of work.
 - Before transcribing, `LLMClient.release()` asks Ollama to unload its model, and the speech model is unloaded afterwards, so the two never share the GPU.
-- `gpu.py` checks the GPU and NVIDIA's cuBLAS library first, because a missing library can end the whole process. If the GPU can't be used, or fails part-way, the whole recording is transcribed on the CPU and the reason is shown. With `NOTENINJA_AUDIO_DEVICE=cuda` it stops instead.
+- `gpu.py` checks the GPU and NVIDIA's cuBLAS library first, because a missing library can end the whole process. If the GPU can't be used, or fails part-way, the reason is shown at once and the whole recording is transcribed on the CPU. With `NOTENINJA_AUDIO_DEVICE=cuda` it stops instead.
+- faster-whisper prepares a whole recording in memory, which would take several gigabytes for a lecture hour. `whisper.py` therefore transcribes in pieces of at most 10 minutes, each cut at the quietest moment of its last minute.
+- Languages written without spaces between words, such as Chinese, Japanese and Thai, are refused, because the pipeline counts and matches words.
 - `media.py` groups the timed words into segments that end at sentences and pauses, with at most 30 words or 10 seconds. The roll-up cleaning for captions isn't used, because it would delete words a lecturer really repeated.
 - Course terms (`--vocab`) help the speech model with names and abbreviations. They never come from your notes: that would pull the transcript towards your mistakes and hide the conflicts a review looks for.
 - `noteninja transcribe` writes the transcript as captions, which you can correct and review instead of the recording.
@@ -413,7 +415,7 @@ Evals need a GPU and Ollama, so they run locally. Their results are committed.
 
 ## 14. Security and privacy
 
-- **Local by default.** The only network traffic goes to the configured Ollama host, which defaults to localhost. A host that isn't on this machine triggers a one-line notice. The exception is `noteninja audio pull`, which downloads from Hugging Face when you run it; `review` and `transcribe` run with Hugging Face offline. There's no telemetry: onnxruntime and the Hugging Face library can send some, so NoteNinja switches it off in both. For onnxruntime that takes a variable set before the import, and a call after it, because the Windows build ignores the variable.
+- **Local by default.** The only network traffic goes to the configured Ollama host, which defaults to localhost. A host that isn't on this machine triggers a one-line notice. The exception is `noteninja audio pull`, which downloads from Hugging Face when you run it; `review` and `transcribe` run with Hugging Face offline. There's no telemetry: onnxruntime and the Hugging Face library can send some, so NoteNinja switches it off in both, before the first import. For onnxruntime that takes a variable and a call right after the import, because the Windows build ignores the variable.
 - **Untrusted input.** A transcript or a set of notes could contain text that tries to steer the model (prompt injection). The model has no tools, its output is limited to a schema, and every claim is checked against the source text. The worst case is a dropped or odd finding, never an action.
 - **Files.** Phase 1 only writes report files and cache entries. From Phase 3, applying a fix to the notes first writes a timestamped backup.
 - **Dependencies.** A locked `uv.lock`, Dependabot and pinned Action versions.

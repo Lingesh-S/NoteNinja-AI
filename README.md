@@ -120,11 +120,12 @@ uv run noteninja review lecture.mp3 notes.docx --vocab "cwnd, ssthresh"
 ```
 
 - **Python 3.14 only.** One of the libraries doesn't support Python 3.15 yet.
-- **NVIDIA GPU on Windows:** `audio-gpu` includes the CUDA library that transcription needs, so there is no separate CUDA install; you only need a current NVIDIA driver. `uv run noteninja doctor` says whether the GPU will be used, and if not, why. If the GPU fails, NoteNinja uses the CPU and tells you.
-- **Speed:** about 2 minutes for an hour of lecture on an RTX 4050 laptop GPU, before the review itself.
+- **NVIDIA GPU:** `audio-gpu` includes the CUDA library that transcription needs, so there is no separate CUDA install; you only need a current NVIDIA driver. This is tested on Windows; on Linux it should work but hasn't been tried. `uv run noteninja doctor` says whether the GPU will be used, and if not, why. If the GPU fails, NoteNinja uses the CPU and tells you. If `doctor` says a library can't be loaded, install the [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+- **Speed:** about 2 minutes for an hour of lecture on an RTX 4050 laptop GPU, before the review itself. Without a GPU, expect about 45 minutes, or 30 with the smaller `small.en` model.
 - **Accuracy:** about 3 words in 100 were wrong in [our test](evals/TRANSCRIPTION.md), which used one clear computer voice. Expect more in a real lecture hall.
 - **Course terms** passed with `--vocab` help with names and abbreviations: 89% of them came out right in the test, against 68% without.
 - **Correcting mishearings:** `uv run noteninja transcribe lecture.mp3` writes `lecture.vtt`. Correct it in a text editor, then review that file.
+- **Other languages:** set `NOTENINJA_LANGUAGE`, for example to `fr`. Only English is tested. Languages written without spaces between words, such as Chinese, Japanese and Thai, don't work yet.
 - **The transcript is cached,** so reviewing the same recording again skips this step.
 
 Only use recordings you're allowed to process. NoteNinja never uploads them.
