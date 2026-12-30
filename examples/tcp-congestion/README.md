@@ -44,7 +44,7 @@ The recording and the Word notes give a similar review (2026-12-29, `large-v3-tu
 - **Caught:** the planted conflict, this time once instead of three times, and the missing receiver window.
 - **Missed:** the fast-retransmit trigger and the slow-start doubling, as with the captions.
 - **False alarm:** it flags `loss at 20 -> ssthresh = 10`, which is correct.
-- **Time:** 3 min 47 s on a laptop with an RTX 4050, of which the transcription took 26 s.
+- **Time:** 3 min 47 s on a laptop with an RTX 4050, of which the transcription took 26 s. Another program was busy on the CPU, so it can be a little faster.
 
 ## Run it yourself
 
