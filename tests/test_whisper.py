@@ -189,6 +189,7 @@ def test_extra_missing(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_model_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(importlib.util, "find_spec", lambda name: object())
     monkeypatch.setattr(whisper, "_is_downloaded", lambda model: False)
+    monkeypatch.setattr(whisper, "library_problem", lambda: None)
     with pytest.raises(AudioUnavailableError, match="noteninja audio pull"):
         transcriber(Loader()).check()
     monkeypatch.setattr(whisper, "_is_downloaded", lambda model: True)
@@ -206,9 +207,112 @@ def test_vocabulary_too_long() -> None:
         Settings(vocabulary="x" * 301)
 
 
-def test_pieces_of_one_word_are_joined(monkeypatch: pytest.MonkeyPatch) -> None:
+class OneSegment(StubModel):
+    """Everything in one segment, as Whisper returns a sentence."""
+
+    def _segments(self) -> Iterator[Any]:
+        words = [SimpleNamespace(start=a, end=b, word=text) for a, b, text in self.pieces]
+        yield SimpleNamespace(end=words[-1].end, words=words)
+
+    def __init__(self, *pieces: tuple[float, float, str]) -> None:
+        super().__init__()
+        self.pieces = pieces
+
+
+def test_pieces_of_one_word_are_joined() -> None:
     # Whisper starts every new word with a space. A piece without one belongs to the word before.
-    pieces = [(0.0, 0.2, " a"), (0.2, 0.4, " B"), (0.4, 0.8, "-tree"), (0.9, 1.0, " index")]
-    monkeypatch.setattr(sys.modules[__name__], "SPOKEN", pieces)
-    words = transcriber(Loader(StubModel())).transcribe(Path("a.mp3")).words
+    model = OneSegment(
+        (0.0, 0.2, " a"), (0.2, 0.4, " B"), (0.4, 0.8, "-tree"), (0.9, 1.0, " index")
+    )
+    words = transcriber(Loader(model)).transcribe(Path("a.mp3")).words
     assert words == (Word(0.0, 0.2, "a"), Word(0.2, 0.8, "B-tree"), Word(0.9, 1.0, "index"))
+
+
+def test_a_segment_always_starts_a_new_word(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys.modules[__name__], "SPOKEN", [(0.0, 1.0, " start."), (9.0, 9.5, "And")])
+    words = transcriber(Loader(StubModel())).transcribe(Path("a.mp3")).words
+    assert [word.text for word in words] == ["start.", "And"]
+
+
+@pytest.mark.parametrize("error", [ValueError("no int8_float16 here"), OSError("file missing")])
+def test_gpu_that_rejects_the_model_falls_back(error: Exception) -> None:
+    def load(repository: str, **options: Any) -> StubModel:
+        if options["device"] == "cuda":
+            raise error
+        return StubModel()
+
+    result = WhisperTranscriber(Settings(), load_model=load, gpu_problem=lambda: None).transcribe(
+        Path("a.mp3")
+    )
+    assert result.info.device == "cpu"
+    assert str(error) in (result.info.fallback_reason or "")
+
+
+def test_model_that_cannot_be_loaded_is_a_clear_error() -> None:
+    def load(repository: str, **options: Any) -> StubModel:
+        raise OSError("file missing")
+
+    with pytest.raises(AudioUnavailableError, match="file missing"):
+        WhisperTranscriber(Settings(), load_model=load, gpu_problem=lambda: None).transcribe(
+            Path("a.mp3")
+        )
+
+
+def test_out_of_memory(monkeypatch: pytest.MonkeyPatch) -> None:
+    def decode(path: Path) -> object:
+        raise MemoryError
+
+    monkeypatch.setattr(whisper, "_decode", decode)
+    with pytest.raises(AudioUnavailableError, match="not enough memory"):
+        transcriber(Loader()).transcribe(Path("a.mp3"))
+
+
+def test_cpu_notice_comes_before_the_work() -> None:
+    events: list[str] = []
+
+    def load(repository: str, **options: Any) -> StubModel:
+        events.append(f"load {options['device']}")
+        return StubModel()
+
+    def run(problem: str | None, **settings: Any) -> None:
+        WhisperTranscriber(
+            Settings(**settings),
+            load_model=load,
+            gpu_problem=lambda: problem,
+            on_fallback=lambda reason: events.append(f"notice: {reason}"),
+        ).transcribe(Path("a.mp3"))
+
+    run("no NVIDIA GPU was found")
+    assert events == ["notice: no NVIDIA GPU was found", "load cpu"]
+    events.clear()
+    run("ignored", audio_device="cpu")  # chosen, so there is nothing to explain
+    run(None)
+    assert events == ["load cpu", "load cuda"]
+
+
+def test_progress_starts_before_the_model_is_loaded() -> None:
+    progress: list[tuple[int, int]] = []
+
+    def load(repository: str, **options: Any) -> StubModel:
+        assert progress == [(0, 2)]
+        return StubModel()
+
+    WhisperTranscriber(Settings(), load_model=load, gpu_problem=lambda: None).transcribe(
+        Path("a.mp3"), lambda done, total: progress.append((done, total))
+    )
+
+
+@pytest.mark.parametrize(
+    ("language", "message"),
+    [("eng", "isn't a language code"), ("zh", "separate words"), ("yue", "separate words")],
+)
+def test_languages_that_do_not_work(language: str, message: str) -> None:
+    with pytest.raises(InputError, match=message):
+        transcriber(Loader(), language=language).check()
+
+
+def test_library_that_does_not_load(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: object())
+    monkeypatch.setattr(whisper, "library_problem", lambda: "it needs the Visual C++ files")
+    with pytest.raises(AudioUnavailableError, match=r"Visual C\+\+"):
+        transcriber(Loader()).check()

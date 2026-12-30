@@ -1,3 +1,4 @@
+import importlib
 import os
 import sys
 from pathlib import Path
@@ -21,7 +22,10 @@ def libraries(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
 
 
 def use_gpus(monkeypatch: pytest.MonkeyPatch, count: int) -> None:
-    fake = SimpleNamespace(get_cuda_device_count=lambda: count)
+    fake = SimpleNamespace(
+        get_cuda_device_count=lambda: count,
+        get_supported_compute_types=lambda device: {"float32", "int8_float16"},
+    )
     monkeypatch.setitem(sys.modules, "ctranslate2", fake)
 
 
@@ -53,3 +57,32 @@ def test_folders_added_to_path_once(libraries: Path) -> None:
     gpu.cuda_problem()
     gpu.cuda_problem()
     assert os.environ["PATH"] == f"{libraries}{os.pathsep}existing"
+
+
+def test_gpu_too_old(libraries: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        sys.modules["ctranslate2"], "get_supported_compute_types", lambda device: {"float32"}
+    )
+    assert "too old" in (gpu.cuda_problem() or "")
+
+
+def test_library_from_a_system_wide_cuda(
+    libraries: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    system = tmp_path / "cuda"
+    system.mkdir()
+    (system / gpu._CUBLAS).write_bytes(b"")
+    monkeypatch.setenv("PATH", f"existing{os.pathsep}{system}")
+    loaded: list[str] = []
+    monkeypatch.setattr(gpu, "_load", loaded.append)
+    assert gpu.cuda_problem() is None
+    assert loaded == [str(system / gpu._CUBLAS)]
+
+
+def test_runtime_files_missing(libraries: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(name: str) -> object:
+        raise FileNotFoundError("Could not find module 'ctranslate2.dll'")
+
+    monkeypatch.setattr(importlib, "import_module", fail)
+    assert "Visual C++" in (gpu.library_problem() or "")
+    assert "Visual C++" in (gpu.cuda_problem() or "")

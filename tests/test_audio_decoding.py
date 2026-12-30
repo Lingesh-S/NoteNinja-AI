@@ -6,13 +6,16 @@ sets NOTENINJA_REQUIRE_AUDIO.
 
 import importlib.util
 import os
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from noteninja.errors import InputError
-from noteninja.sources.whisper import SAMPLE_RATE, _decode
+from noteninja.sources.transcriber import LANGUAGES
+from noteninja.sources.whisper import SAMPLE_RATE, _decode, _pieces
 
 HAS_AUDIO = importlib.util.find_spec("av") is not None
 pytestmark = pytest.mark.skipif(
@@ -68,3 +71,44 @@ def test_video_without_sound(tmp_path: Path) -> None:
             container.mux(packet)
     with pytest.raises(InputError, match="has no sound"):
         _decode(tmp_path / "a.mp4")
+
+
+def test_libraries_are_offline_from_the_first_import() -> None:
+    # Hugging Face's library reads its switches once, when it's imported, so this needs a new
+    # process and the real order: check() first, then the transcription.
+    code = """
+from noteninja.config import Settings
+from noteninja.errors import AudioUnavailableError
+from noteninja.sources.whisper import WhisperTranscriber
+try:
+    WhisperTranscriber(Settings()).check()
+except AudioUnavailableError:
+    pass  # the speech model isn't downloaded here
+from huggingface_hub import constants
+print(constants.HF_HUB_OFFLINE, constants.HF_HUB_DISABLE_TELEMETRY)
+"""
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.stdout.split() == ["True", "True"], result.stderr
+
+
+def test_language_list_matches_faster_whisper() -> None:
+    from faster_whisper.tokenizer import _LANGUAGE_CODES
+
+    assert set(_LANGUAGE_CODES) == LANGUAGES
+
+
+def test_long_recordings_are_cut_where_it_is_quiet() -> None:
+    import numpy as np
+
+    minutes = 25
+    audio: Any = np.full(minutes * 60 * SAMPLE_RATE, 0.5, dtype=np.float32)
+    quiet_at = (570, 1150)  # seconds; within the last minute of each ten-minute piece
+    for second in quiet_at:
+        audio[second * SAMPLE_RATE : (second + 1) * SAMPLE_RATE] = 0
+    pieces = list(_pieces(audio))
+    starts = [start for start, _ in pieces]
+    assert starts[0] == 0
+    assert [int(start) for start in starts[1:]] == list(quiet_at)
+    assert sum(len(piece) for _, piece in pieces) == len(audio)
+    assert max(len(piece) for _, piece in pieces) <= 600 * SAMPLE_RATE
+    assert len(list(_pieces(audio[: 600 * SAMPLE_RATE]))) == 1

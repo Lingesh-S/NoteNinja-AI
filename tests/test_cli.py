@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,7 @@ from typer.testing import CliRunner
 from noteninja import __version__, cli
 from noteninja.cache import Cache
 from noteninja.config import Settings
-from noteninja.domain import ModelInfo, TranscriptionInfo
+from noteninja.domain import ModelInfo
 from noteninja.errors import AudioUnavailableError, ModelOutputError, ModelUnavailableError
 from noteninja.llm.client import GenerationRequest, LLMClient
 from noteninja.llm.fake import FakeLLMClient
@@ -26,6 +27,7 @@ from noteninja.sources.transcriber import (
 LECTURE = str(REVIEW_FIXTURES / "lecture.vtt")
 NOTES = str(REVIEW_FIXTURES / "notes.md")
 runner = CliRunner()
+MAKE_TRANSCRIBER = cli.make_transcriber  # the real one, which the fixture below replaces
 WORDS = (Word(0, 0.4, "Slow"), Word(0.4, 0.8, "start"), Word(0.8, 1.4, "doubles."))
 NO_EXTRA = AudioUnavailableError("Recordings need the audio extra. Run: uv sync --extra audio")
 
@@ -253,26 +255,31 @@ def test_review_without_audio_extra(recording: str, monkeypatch: pytest.MonkeyPa
     assert "uv sync --extra audio" in result.output
 
 
-class SlowTranscriber(FakeTranscriber):
+class CpuTranscriber(FakeTranscriber):
+    """Behaves like the real transcriber on a computer without a GPU, and then fails."""
+
+    def __init__(self, settings: Settings, *, on_fallback: Callable[[str], None]) -> None:
+        super().__init__(WORDS)
+        self._on_fallback = on_fallback
+
     def transcribe(self, path: Path, on_progress: SecondsCallback | None = None) -> Transcription:
-        info = TranscriptionInfo(
-            model="fake", revision="1", language="en", device="cpu", fallback_reason="no GPU here"
-        )
-        return Transcription(WORDS, info)
+        self._on_fallback("no GPU here")
+        raise AudioUnavailableError("stopped half-way")
 
 
 @pytest.mark.parametrize("command", [["review"], ["transcribe"]])
-def test_fallback_notice(
+def test_fallback_notice_comes_first(
     command: list[str], recording: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     use_client(monkeypatch, planted_client())
-    use_transcriber(monkeypatch, SlowTranscriber(WORDS))
+    monkeypatch.setattr(cli, "make_transcriber", MAKE_TRANSCRIBER)
+    monkeypatch.setattr(cli, "WhisperTranscriber", CpuTranscriber)
     result = runner.invoke(
         cli.app, [*command, recording, *([NOTES] if command == ["review"] else [])]
     )
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 2
     assert "CPU" in result.output
-    assert "no GPU here" in result.output
+    assert result.output.index("no GPU here") < result.output.index("stopped half-way")
 
 
 def test_transcribe_writes_vtt(

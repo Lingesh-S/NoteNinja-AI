@@ -15,7 +15,7 @@ from rich.progress import BarColumn, MofNCompleteColumn, Progress, TaskID, TextC
 from noteninja import __version__
 from noteninja.cache import Cache
 from noteninja.config import Settings
-from noteninja.domain import Review, TranscriptionInfo
+from noteninja.domain import Review
 from noteninja.errors import InputError, NoteNinjaError
 from noteninja.llm.client import LLMClient
 from noteninja.llm.ollama_client import OllamaClient
@@ -58,7 +58,7 @@ def make_client(settings: Settings) -> LLMClient:
 
 def make_transcriber(settings: Settings) -> Transcriber:
     """What turns recordings into text. Tests replace this with a fake."""
-    return WhisperTranscriber(settings)
+    return WhisperTranscriber(settings, on_fallback=_fallback_notice)
 
 
 def _show_version(value: bool) -> None:
@@ -128,7 +128,6 @@ def review(
     json_path = json_out or Path(f"{notes.stem}.review.json")
     _write(markdown_path, render_markdown(result))
     _write(json_path, render_json(result))
-    _fallback_notice(result.meta.transcription)
     _print_summary(result, markdown_path, json_path)
     _cache_warning(cache)
 
@@ -161,7 +160,7 @@ def transcribe(
         transcriber = make_transcriber(settings)
         transcriber.check()
         with _progress() as on_progress:
-            transcript, info = transcribe_lecture(
+            transcript, _ = transcribe_lecture(
                 lecture,
                 transcriber,
                 cache,
@@ -172,7 +171,6 @@ def transcribe(
     except NoteNinjaError as error:
         _fail(error)
     _write(path, render_vtt(transcript))
-    _fallback_notice(info)
     typer.echo(f"Captions written to {path}. The speech model can mishear words, so check them.")
     _cache_warning(cache)
 
@@ -263,10 +261,8 @@ def _progress() -> Iterator[Callable[[str, int, int], None]]:
         yield on_progress
 
 
-def _fallback_notice(info: TranscriptionInfo | None) -> None:
-    if info and info.fallback_reason:
-        reason = info.fallback_reason
-        typer.echo(f"Note: transcribed on the CPU, which is slower: {reason}.", err=True)
+def _fallback_notice(reason: str) -> None:
+    typer.echo(f"Note: transcribing on the CPU, which is much slower: {reason}.", err=True)
 
 
 def _cache_warning(cache: Cache) -> None:
